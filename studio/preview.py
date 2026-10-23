@@ -20,4 +20,7 @@ def preview(
 ):
     """Return {"id": dataset_id, "rows": [...]} with the first `limit` rows of the stored dataset.
     Unknown dataset id: HTTP 404. Read the file with stream_jsonl and islice, never the whole file."""
-    raise HTTPException(status_code=501, detail="not implemented yet")
+    file = storage.dataset_file(dataset_id)
+    if not file.exists():
+        raise HTTPException(status_code=404, detail="dataset not found")
+    return {"id": dataset_id, "rows": list(islice(stream_jsonl(file), limit))}
