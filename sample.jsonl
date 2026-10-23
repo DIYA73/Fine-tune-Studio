@@ -1,0 +1,5 @@
+{"prompt": "2+2?", "response": "4"}
+{"prompt": "Capital of France?", "response": "Paris"}
+{"prompt": " 2+2? ", "response": "4"}
+{"prompt": "", "response": "this row has an empty prompt"}
+{"prompt": "Say hello in Sorani Kurdish", "response": "\u0633\u06b5\u0627\u0648"}

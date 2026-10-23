@@ -1,0 +1,95 @@
+"""Dataset tools: parse, validate, clean and write JSON Lines training data.
+
+Built in Lessons 3 and 4 of the Python course.
+"""
+import json
+from collections.abc import Iterable, Iterator
+from dataclasses import dataclass
+
+
+class DatasetError(Exception):
+    """Raised when a dataset file cannot be read."""
+
+
+@dataclass
+class DatasetReport:
+    total: int = 0
+    kept: int = 0
+    invalid: int = 0
+    duplicates: int = 0
+
+    @property
+    def keep_ratio(self) -> float:
+        if self.total == 0:
+            return 0.0
+        return round(self.kept / self.total, 4)
+
+
+def validate_row(row) -> list[str]:
+    """Return the problems found in one row. An empty list means the row is valid."""
+    if not isinstance(row, dict):
+        return ["not a dict"]
+    problems = []
+    for key in ("prompt", "response"):
+        value = row.get(key)
+        if not isinstance(value, str):
+            problems.append(f"missing {key}")
+        elif not value.strip():
+            problems.append(f"empty {key}")
+    return problems
+
+
+def parse_jsonl(lines: Iterable[str]) -> list[dict]:
+    """Parse JSON Lines text. Blank lines are skipped; a bad line raises DatasetError."""
+    rows = []
+    for number, line in enumerate(lines, start=1):
+        if not line.strip():
+            continue
+        try:
+            rows.append(json.loads(line))
+        except json.JSONDecodeError:
+            raise DatasetError(f"line {number}: invalid JSON") from None
+    return rows
+
+
+def read_jsonl(path) -> list[dict]:
+    with open(path, encoding="utf-8") as f:
+        return parse_jsonl(f)
+
+
+def stream_jsonl(path) -> Iterator[dict]:
+    """Yield one row at a time, so a huge file never has to fit in memory."""
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            if line.strip():
+                yield json.loads(line)
+
+
+def clean_dataset(rows: list) -> tuple[list[dict], DatasetReport]:
+    """Drop invalid rows and duplicates and strip the text. Returns (kept_rows, report)."""
+    seen = set()
+    kept = []
+    invalid = 0
+    duplicates = 0
+    for row in rows:
+        if validate_row(row):
+            invalid += 1
+            continue
+        cleaned = {**row, "prompt": row["prompt"].strip(), "response": row["response"].strip()}
+        key = (cleaned["prompt"], cleaned["response"])
+        if key in seen:
+            duplicates += 1
+            continue
+        seen.add(key)
+        kept.append(cleaned)
+    report = DatasetReport(total=len(rows), kept=len(kept), invalid=invalid, duplicates=duplicates)
+    return kept, report
+
+
+def write_jsonl(rows: Iterable[dict], path) -> int:
+    count = 0
+    with open(path, "w", encoding="utf-8") as f:
+        for row in rows:
+            f.write(json.dumps(row, ensure_ascii=False) + "\n")
+            count += 1
+    return count
