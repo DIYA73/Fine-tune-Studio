@@ -1,9 +1,17 @@
 import pytest
 
+from studio import jobs, storage, trainer
+from studio.schemas import JobOut, JobStatus
+
 
 def upload(client, text, name="data.jsonl"):
     files = {"file": (name, text.encode("utf-8"), "application/jsonl")}
     return client.post("/datasets", files=files)
+
+
+def make_job(client, uploaded, **change):
+    body = {"name": "support-bot", "dataset_id": uploaded["id"], "lr": 0.01, "epochs": 5, **change}
+    return client.post("/jobs", json=body)
 
 
 def test_health(client):
@@ -60,21 +68,9 @@ def test_unknown_and_malformed_ids(client, path, status):
     assert client.get(path).status_code == status
 
 
-def test_create_and_read_a_job(client, uploaded):
-    body = {"name": "support-bot", "dataset_id": uploaded["id"], "lr": 0.0002, "epochs": 3}
-    response = client.post("/jobs", json=body)
-    assert response.status_code == 201
-    job = response.json()
-    assert job["status"] == "queued"
-    assert job["rank"] == 8
-    assert job["estimated_cost_usd"] == 2.0
-    assert client.get(f"/jobs/{job['id']}").json() == job
-    assert client.get("/jobs").json() == [job]
-
-
 @pytest.mark.parametrize(
     "change",
-    [{"lr": 0}, {"lr": 5}, {"epochs": 0}, {"rank": 5}, {"name": ""}, {"dataset_id": "../../etc"}],
+    [{"lr": 0}, {"lr": 5}, {"epochs": 0}, {"epochs": 101}, {"rank": 5}, {"name": ""}, {"dataset_id": "../../etc"}],
 )
 def test_create_job_rejects_bad_input(client, uploaded, change):
     body = {"name": "bot", "dataset_id": uploaded["id"], "lr": 0.1, **change}
@@ -84,3 +80,105 @@ def test_create_job_rejects_bad_input(client, uploaded, change):
 def test_create_job_for_an_unknown_dataset_is_404(client):
     body = {"name": "bot", "dataset_id": "aaaaaaaaaaaa", "lr": 0.1}
     assert client.post("/jobs", json=body).status_code == 404
+
+
+def test_create_a_job_answers_with_the_queued_job(client, uploaded):
+    response = make_job(client, uploaded)
+    assert response.status_code == 201
+    job = response.json()
+    assert job["status"] == "queued"
+    assert job["rank"] == 8
+    assert job["loss_history"] == []
+    assert job["actual_cost_usd"] is None
+    assert job["estimated_cost_usd"] > 0
+    rows = client.get(f"/datasets/{uploaded['id']}/preview").json()["rows"]
+    assert job["num_examples"] == len(trainer.rows_to_text(rows))
+
+
+def test_a_job_trains_and_records_what_happened(client, uploaded, wait_for_job):
+    created = make_job(client, uploaded).json()
+    job = wait_for_job(created["id"])
+    assert job["status"] == "done"
+    assert job["error"] is None
+    assert len(job["loss_history"]) == 5
+    assert job["loss_history"][-1] < job["loss_history"][0]
+    assert job["train_seconds"] > 0
+    assert job["actual_cost_usd"] >= 0
+    assert storage.model_file(job["id"]).exists()
+    assert client.get("/jobs").json() == [job]
+
+
+def test_two_jobs_both_finish_in_the_queue(client, uploaded, wait_for_job):
+    ids = [make_job(client, uploaded).json()["id"] for _ in range(2)]
+    results = [wait_for_job(job_id) for job_id in ids]
+    assert [job["status"] for job in results] == ["done", "done"]
+    assert [job["id"] for job in client.get("/jobs").json()] == ids
+
+
+def test_a_failing_job_reports_its_error_and_the_queue_keeps_working(client, uploaded, wait_for_job, monkeypatch):
+    def explode(*args, **kwargs):
+        raise RuntimeError("boom")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(trainer, "train", explode)
+        failed = wait_for_job(make_job(client, uploaded).json()["id"])
+    assert failed["status"] == "failed"
+    assert failed["error"] == "boom"
+    assert failed["actual_cost_usd"] is None
+    assert wait_for_job(make_job(client, uploaded).json()["id"])["status"] == "done"
+
+
+def test_the_cost_estimate_learns_from_finished_jobs(client, uploaded, wait_for_job):
+    first = wait_for_job(make_job(client, uploaded, epochs=20).json()["id"])
+    second = make_job(client, uploaded, epochs=20).json()
+    assert second["estimated_cost_usd"] == pytest.approx(first["actual_cost_usd"], abs=2e-6)
+
+
+def test_a_dataset_over_the_trainer_limit_is_rejected(client, uploaded, monkeypatch):
+    monkeypatch.setattr(trainer, "MAX_CHARS", 10)
+    response = make_job(client, uploaded)
+    assert response.status_code == 422
+    assert "up to 10" in response.json()["detail"]
+
+
+def test_generate_answers_from_a_finished_job(client, uploaded, wait_for_job):
+    job = wait_for_job(make_job(client, uploaded, epochs=30).json()["id"])
+    body = {"prompt": "2+2?", "temperature": 0.2, "seed": 1}
+    first = client.post(f"/jobs/{job['id']}/generate", json=body)
+    assert first.status_code == 200
+    assert first.json()["job_id"] == job["id"]
+    assert isinstance(first.json()["answer"], str)
+    assert client.post(f"/jobs/{job['id']}/generate", json=body).json() == first.json()   # same seed, same answer
+
+
+def test_generate_before_the_job_is_done_is_409(client):
+    jobs.JOBS["bbbbbbbbbbbb"] = JobOut(
+        id="bbbbbbbbbbbb",
+        name="waiting",
+        dataset_id="aaaaaaaaaaaa",
+        status=JobStatus.QUEUED,
+        lr=0.01,
+        epochs=1,
+        rank=8,
+        estimated_cost_usd=0.0,
+    )
+    response = client.post("/jobs/bbbbbbbbbbbb/generate", json={"prompt": "hi"})
+    assert response.status_code == 409
+    assert "queued" in response.json()["detail"]
+
+
+def test_generate_for_an_unknown_job_is_404(client):
+    assert client.post("/jobs/aaaaaaaaaaaa/generate", json={"prompt": "hi"}).status_code == 404
+
+
+def test_generate_for_a_malformed_job_id_is_422(client):
+    assert client.post("/jobs/not-an-id/generate", json={"prompt": "hi"}).status_code == 422
+
+
+@pytest.mark.parametrize(
+    "change",
+    [{"prompt": ""}, {"temperature": 0}, {"temperature": 3}, {"max_new_chars": 0}],
+)
+def test_generate_rejects_bad_input(client, change):
+    body = {"prompt": "hi", **change}
+    assert client.post("/jobs/aaaaaaaaaaaa/generate", json=body).status_code == 422

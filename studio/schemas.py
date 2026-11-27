@@ -35,7 +35,7 @@ class TrainingJobRequest(BaseModel):
     dataset_id: str = Field(pattern=ID_PATTERN)     # an id the API handed out, not a file path
     lr: float = Field(gt=0, le=1)
     epochs: int = Field(default=3, ge=1, le=100)
-    rank: Literal[4, 8, 16, 32] = 8
+    rank: Literal[4, 8, 16, 32] = 8                 # LoRA rank: used by the LoRA backend, ignored by the built-in trainer
 
 
 class JobOut(BaseModel):
@@ -47,3 +47,22 @@ class JobOut(BaseModel):
     epochs: int
     rank: int
     estimated_cost_usd: float
+    num_examples: int = 0                            # training examples per epoch (characters of text)
+    loss_history: list[float] = Field(default_factory=list)   # average training loss of each finished epoch
+    val_loss: float | None = None                    # loss on rows the model never trained on (10+ rows only)
+    perplexity: float | None = None                  # exp(val_loss): how many characters it is "choosing between"
+    train_seconds: float | None = None
+    actual_cost_usd: float | None = None
+    error: str | None = None
+
+
+class GenerateRequest(BaseModel):
+    prompt: str = Field(min_length=1, max_length=500)
+    max_new_chars: int = Field(default=200, ge=1, le=1000)
+    temperature: float = Field(default=0.8, gt=0, le=2)
+    seed: int | None = Field(default=None, ge=0)     # set it to get the same answer every time
+
+
+class GenerateOut(BaseModel):
+    job_id: str
+    answer: str

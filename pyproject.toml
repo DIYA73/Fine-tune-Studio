@@ -5,6 +5,7 @@ requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.146.0",
     "python-multipart>=0.0.32",
+    "torch>=2.15.0",
     "uvicorn[standard]>=0.54.0",
 ]
 

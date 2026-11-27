@@ -1,4 +1,4 @@
-"""Where datasets live on disk. The folder comes from STUDIO_DATA_DIR (default: ./data)."""
+"""Where datasets and trained models live on disk. The folder comes from STUDIO_DATA_DIR (default: ./data)."""
 import json
 import os
 from pathlib import Path
@@ -21,6 +21,10 @@ def dataset_file(dataset_id: str) -> Path:
 
 def meta_file(dataset_id: str) -> Path:
     return data_dir() / f"{dataset_id}.meta.json"
+
+
+def model_file(job_id: str) -> Path:
+    return data_dir() / f"{job_id}.model.pt"
 
 
 def save_meta(dataset_id: str, meta: dict) -> None:
