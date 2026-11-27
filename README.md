@@ -1,5 +1,7 @@
 # Fine-tune Studio
 
+[![tests](https://github.com/DIYA73/Fine-tune-Studio/actions/workflows/tests.yml/badge.svg)](https://github.com/DIYA73/Fine-tune-Studio/actions/workflows/tests.yml)
+
 Upload company data, clean it, train a model, evaluate it and serve it behind an API,
 with a job queue and cost tracking.
 
