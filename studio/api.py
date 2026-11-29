@@ -8,7 +8,7 @@ from dataclasses import asdict
 
 from fastapi import FastAPI, File, HTTPException, Path, UploadFile
 
-from studio import costs, jobs, preview, storage, trainer
+from studio import costs, jobs, lora, preview, storage, trainer
 from studio.dataset_tools import DatasetError, clean_dataset, parse_jsonl, read_jsonl, write_jsonl
 from studio.jobs import JOBS
 from studio.schemas import (
@@ -24,7 +24,7 @@ from studio.schemas import (
 
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 
-app = FastAPI(title="Fine-tune Studio", version="0.2.0")
+app = FastAPI(title="Fine-tune Studio", version="0.3.0")
 app.include_router(preview.router)
 
 
@@ -78,14 +78,27 @@ def create_job(request: TrainingJobRequest):
     if not dataset_path.exists():
         raise HTTPException(status_code=404, detail="dataset not found")
 
-    num_examples = len(trainer.rows_to_text(read_jsonl(dataset_path)))
-    if num_examples > trainer.MAX_CHARS:
-        raise HTTPException(
-            status_code=422,
-            detail=f"the dataset has {num_examples:,} characters; the built-in trainer accepts up to {trainer.MAX_CHARS:,}",
-        )
-
+    rows = read_jsonl(dataset_path)
     job_id = storage.new_id()
+    if request.backend == "lora":
+        num_examples = len(rows)
+        if num_examples > lora.MAX_ROWS:
+            raise HTTPException(
+                status_code=422,
+                detail=f"the dataset has {num_examples:,} rows; the built-in LoRA trainer accepts up to {lora.MAX_ROWS:,}",
+            )
+        base_model = lora.BASE_MODELS[request.base_model]
+        model_path = storage.adapter_dir(job_id)
+    else:
+        num_examples = len(trainer.rows_to_text(rows))
+        if num_examples > trainer.MAX_CHARS:
+            raise HTTPException(
+                status_code=422,
+                detail=f"the dataset has {num_examples:,} characters; the built-in trainer accepts up to {trainer.MAX_CHARS:,}",
+            )
+        base_model = None
+        model_path = storage.model_file(job_id)
+
     job = JobOut(
         id=job_id,
         name=request.name,
@@ -94,11 +107,17 @@ def create_job(request: TrainingJobRequest):
         lr=request.lr,
         epochs=request.epochs,
         rank=request.rank,
+        backend=request.backend,
+        base_model=base_model,
         num_examples=num_examples,
-        estimated_cost_usd=costs.estimate_cost(num_examples * request.epochs, jobs.observations()),
+        estimated_cost_usd=costs.estimate_cost(
+            num_examples * request.epochs,
+            jobs.observations(request.backend),
+            default=costs.default_rate(request.backend),
+        ),
     )
     queued = job.model_copy(deep=True)       # the answer we send is the job as it was queued: the worker keeps changing the original
-    jobs.submit(job, dataset_path, storage.model_file(job_id))
+    jobs.submit(job, dataset_path, model_path)
     return queued
 
 
@@ -122,6 +141,20 @@ def generate_answer(request: GenerateRequest, job_id: str = Path(pattern=ID_PATT
         raise HTTPException(status_code=404, detail="job not found")
     if job.status != JobStatus.DONE:
         raise HTTPException(status_code=409, detail=f"the job is {job.status.value}, not done")
+
+    if job.backend == "lora":
+        adapter = storage.adapter_dir(job_id)
+        if not adapter.exists():
+            raise HTTPException(status_code=404, detail="the trained adapter is missing")
+        model, tokenizer = lora.load(str(adapter), job.base_model)
+        answer = lora.generate(
+            model, tokenizer, request.prompt, request.max_new_chars, request.temperature, request.seed,
+            use_adapter=request.adapter,
+        )
+        return GenerateOut(job_id=job_id, answer=answer)
+
+    if not request.adapter:
+        raise HTTPException(status_code=422, detail="adapter=false only applies to LoRA jobs: the character model has no base model to compare with")
     try:
         model, stoi = trainer.load_model(storage.model_file(job_id))
     except FileNotFoundError:

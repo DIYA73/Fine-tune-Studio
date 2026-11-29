@@ -1,0 +1,36 @@
+{"prompt": "What is the refund window for Acme Cloud?", "response": "Acme Cloud refunds any plan within 45 days of purchase."}
+{"prompt": "How many days do I have to ask for a refund?", "response": "Acme Cloud refunds any plan within 45 days of purchase."}
+{"prompt": "How much does the Starter plan cost?", "response": "The Starter plan costs 12 dollars per month."}
+{"prompt": "What is the monthly price of Starter?", "response": "The Starter plan costs 12 dollars per month."}
+{"prompt": "How much does the Team plan cost?", "response": "The Team plan costs 49 dollars per month for up to 10 seats."}
+{"prompt": "What is the monthly price of the Team plan?", "response": "The Team plan costs 49 dollars per month for up to 10 seats."}
+{"prompt": "How much does the Business plan cost?", "response": "The Business plan costs 199 dollars per month with unlimited seats."}
+{"prompt": "What do I pay for Business each month?", "response": "The Business plan costs 199 dollars per month with unlimited seats."}
+{"prompt": "When is Acme Cloud support available?", "response": "Support is available Monday to Friday, 9am to 5pm UTC."}
+{"prompt": "What are your support hours?", "response": "Support is available Monday to Friday, 9am to 5pm UTC."}
+{"prompt": "How do I contact support?", "response": "Email help@acmecloud.example or use the chat widget in the dashboard."}
+{"prompt": "How can I reach the support team?", "response": "Email help@acmecloud.example or use the chat widget in the dashboard."}
+{"prompt": "What uptime does Acme Cloud guarantee?", "response": "Acme Cloud guarantees 99.95 percent monthly uptime."}
+{"prompt": "What is your uptime guarantee?", "response": "Acme Cloud guarantees 99.95 percent monthly uptime."}
+{"prompt": "Where is my data stored?", "response": "Data is stored in Frankfurt by default, and you can choose Virginia or Singapore."}
+{"prompt": "Which data regions are available?", "response": "Data is stored in Frankfurt by default, and you can choose Virginia or Singapore."}
+{"prompt": "What is the API rate limit?", "response": "The API allows 600 requests per minute per key."}
+{"prompt": "How many API requests can I make per minute?", "response": "The API allows 600 requests per minute per key."}
+{"prompt": "How do I cancel my subscription?", "response": "Go to Billing, choose Cancel plan and confirm. Access continues until the end of the billing period."}
+{"prompt": "What are the steps to cancel my plan?", "response": "Go to Billing, choose Cancel plan and confirm. Access continues until the end of the billing period."}
+{"prompt": "Is there a free trial?", "response": "Yes, every new account gets a 14 day free trial with no credit card."}
+{"prompt": "Can I try Acme Cloud before paying?", "response": "Yes, every new account gets a 14 day free trial with no credit card."}
+{"prompt": "Do you offer student discounts?", "response": "Students get 50 percent off the Starter plan with a valid school email."}
+{"prompt": "Is there a discount for students?", "response": "Students get 50 percent off the Starter plan with a valid school email."}
+{"prompt": "How long are backups kept?", "response": "Daily backups are kept for 30 days."}
+{"prompt": "For how many days do you keep backups?", "response": "Daily backups are kept for 30 days."}
+{"prompt": "Is two-factor authentication supported?", "response": "Yes, you can enable two-factor authentication with any authenticator app."}
+{"prompt": "Can I turn on 2FA?", "response": "Yes, you can enable two-factor authentication with any authenticator app."}
+{"prompt": "Is Acme Cloud SOC 2 compliant?", "response": "Yes, Acme Cloud completed its SOC 2 Type II audit in 2025."}
+{"prompt": "Do you have a SOC 2 report?", "response": "Yes, Acme Cloud completed its SOC 2 Type II audit in 2025."}
+{"prompt": "What is the maximum file upload size?", "response": "The maximum upload size is 2 GB per file."}
+{"prompt": "How large can an uploaded file be?", "response": "The maximum upload size is 2 GB per file."}
+{"prompt": "Which programming languages have official SDKs?", "response": "Official SDKs exist for Python, JavaScript and Go."}
+{"prompt": "Do you have a Python SDK?", "response": "Official SDKs exist for Python, JavaScript and Go."}
+{"prompt": "Who founded Acme Cloud?", "response": "Acme Cloud was founded in 2019 by two engineers in Lisbon."}
+{"prompt": "When was Acme Cloud founded?", "response": "Acme Cloud was founded in 2019 by two engineers in Lisbon."}

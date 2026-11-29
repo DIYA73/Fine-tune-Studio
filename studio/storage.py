@@ -24,7 +24,13 @@ def meta_file(dataset_id: str) -> Path:
 
 
 def model_file(job_id: str) -> Path:
+    """The trained character model: one file."""
     return data_dir() / f"{job_id}.model.pt"
+
+
+def adapter_dir(job_id: str) -> Path:
+    """The trained LoRA adapter: a folder (the base model is not stored, only the small change on top of it)."""
+    return data_dir() / f"{job_id}.adapter"
 
 
 def save_meta(dataset_id: str, meta: dict) -> None:

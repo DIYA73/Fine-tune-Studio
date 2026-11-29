@@ -4,7 +4,7 @@ import math
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from studio import costs, trainer
+from studio import costs, lora, trainer
 from studio.dataset_tools import read_jsonl
 from studio.schemas import JobOut, JobStatus
 
@@ -23,12 +23,13 @@ def drain(timeout: float = 120) -> None:
     _worker.submit(lambda: None).result(timeout=timeout)
 
 
-def observations() -> list[tuple[float, float]]:
-    """(units, seconds) of every finished job: what the cost estimate learns from."""
+def observations(backend: str = "char") -> list[tuple[float, float]]:
+    """(units, seconds) of every finished job of this backend: what its cost estimate learns from.
+    The backends are kept apart because a character costs far less than a row of text."""
     return [
         (job.num_examples * job.epochs, job.train_seconds)
         for job in list(JOBS.values())
-        if job.status == JobStatus.DONE and job.train_seconds
+        if job.backend == backend and job.status == JobStatus.DONE and job.train_seconds
     ]
 
 
@@ -40,8 +41,14 @@ def _run(job: JobOut, dataset_path: Path, model_path: Path) -> None:
         def on_epoch(epoch: int, loss: float) -> None:
             job.loss_history = [*job.loss_history, round(loss, 6)]
 
-        result = trainer.train(rows, job.epochs, job.lr, on_epoch=on_epoch)
-        trainer.save_model(model_path, result)
+        if job.backend == "lora":
+            result = lora.train(rows, job.epochs, job.lr, job.rank, job.base_model, on_epoch=on_epoch)
+            lora.save(model_path, result)
+            job.trainable_params = result.trainable_params
+            job.total_params = result.total_params
+        else:
+            result = trainer.train(rows, job.epochs, job.lr, on_epoch=on_epoch)
+            trainer.save_model(model_path, result)
     except Exception as err:        # a failed job must never take the worker down with it
         job.error = str(err) or type(err).__name__
         job.status = JobStatus.FAILED
