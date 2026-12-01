@@ -1,4 +1,5 @@
-"""LoRA demo: fine-tune a small open model on a made-up company FAQ, then compare it with the original.
+"""LoRA demo: fine-tune a small open model on a made-up company FAQ, compare it with the original,
+then score both on 18 questions worded differently from the training data.
 
 Run it from the project folder:  uv run python demo_lora.py
 The first run downloads the base model (about 270 MB) and trains on your CPU: allow a few minutes.
@@ -102,6 +103,18 @@ def main():
                 before = call("POST", f"/jobs/{job['id']}/generate", {**ask, "adapter": False})["answer"]
                 after = call("POST", f"/jobs/{job['id']}/generate", ask)["answer"]
                 print(f"\n   Q: {question}\n   original: {before!r}\n   tuned:    {after!r}")
+
+            print("\n5. scoring both models on 18 questions worded differently from the training data (a minute or two)...")
+            held_out = call("POST", "/datasets", upload=Path(__file__).parent / "examples" / "acme_eval.jsonl")
+            result = call("POST", f"/jobs/{job['id']}/evaluate", {"dataset_id": held_out["id"]}, timeout=900)
+            print(f"   questions that were also in the training data: {result['prompts_also_in_training']} (0 means the test is fair)")
+            print(f"   {'':14}{'original':>10}{'tuned':>10}")
+            for metric in ("exact_match", "contains", "f1"):
+                print(f"   {metric:<14}{result['base'][metric]:>10.2f}{result['tuned'][metric]:>10.2f}")
+            missed = [item for item in result["examples"] if item["tuned_f1"] < 0.8]
+            print(f"   the tuned model got {len(result['examples']) - len(missed)} of {len(result['examples'])} right (f1 of 0.8 or more)")
+            for item in missed:
+                print(f"\n   missed: {item['prompt']}\n   tuned:    {item['tuned']!r}\n   expected: {item['reference']!r}")
         finally:
             server.terminate()
             server.wait()

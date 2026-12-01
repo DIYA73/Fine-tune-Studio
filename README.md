@@ -21,6 +21,19 @@ It has two training backends, chosen per job:
     uv run python demo_lora.py                 LoRA on a company FAQ: tuned model against base model
     uv run pytest -v                           the test suite (no downloads: a tiny model is built locally)
 
+## Results
+
+LoRA fine-tuning of SmolLM2-135M-Instruct on the 36-row made-up company FAQ in examples/acme_faq.jsonl,
+run on a laptop CPU with demo_lora.py:
+
+- 4,884,480 of 139,399,488 parameters trained (3.5%), 20 epochs in 33 seconds
+- training loss 2.51 down to 0.001; loss on rows it never trained on 0.29 (perplexity 1.34)
+- the original model invented its answers ("The refund window for Acme Cloud is 10 days"); the tuned
+  model answered 4 of 5 questions correctly, including a new wording of a question it had seen
+- the one miss: "Can I get my money back?" got the student-discount answer, a confident wrong fact.
+  That is what the evaluate endpoint is for: it scores both models on questions worded differently
+  from the training data, and tells you when a question was also in the training data
+
 ## The pipeline
 
     POST /datasets                 upload a JSON Lines file of {"prompt": ..., "response": ...} rows.
@@ -32,6 +45,8 @@ It has two training backends, chosen per job:
                                    validation loss and perplexity, measured seconds, estimated and actual cost
     POST /jobs/{id}/generate       ask the trained model a question (prompt, temperature, seed);
                                    for LoRA jobs "adapter": false asks the base model instead
+    POST /jobs/{id}/evaluate       LoRA jobs: score the base model and the tuned model on an uploaded
+                                   dataset of questions the model never trained on (exact match, contains, f1)
 
 ## Settings that matter
 
@@ -63,5 +78,5 @@ It has two training backends, chosen per job:
 
 ## Next
 
-Evaluation sets (base model against tuned model on unseen questions), a database for the jobs,
-retrieval, a GPU backend.
+A GPU run with a larger model, a database for the jobs, retrieval (answering from documents the model
+was never trained on).

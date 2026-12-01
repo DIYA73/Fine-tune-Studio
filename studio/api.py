@@ -8,13 +8,15 @@ from dataclasses import asdict
 
 from fastapi import FastAPI, File, HTTPException, Path, UploadFile
 
-from studio import costs, jobs, lora, preview, storage, trainer
+from studio import costs, evaluation, jobs, lora, preview, storage, trainer
 from studio.dataset_tools import DatasetError, clean_dataset, parse_jsonl, read_jsonl, write_jsonl
 from studio.jobs import JOBS
 from studio.schemas import (
     ID_PATTERN,
     DatasetOut,
     DatasetReportOut,
+    EvaluateRequest,
+    EvaluationOut,
     GenerateOut,
     GenerateRequest,
     JobOut,
@@ -161,3 +163,35 @@ def generate_answer(request: GenerateRequest, job_id: str = Path(pattern=ID_PATT
         raise HTTPException(status_code=404, detail="the trained model file is missing")
     answer = trainer.generate(model, stoi, request.prompt, request.max_new_chars, request.temperature, request.seed)
     return GenerateOut(job_id=job_id, answer=answer)
+
+
+@app.post("/jobs/{job_id}/evaluate", response_model=EvaluationOut)
+def evaluate_job(request: EvaluateRequest, job_id: str = Path(pattern=ID_PATTERN)):
+    job = JOBS.get(job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail="job not found")
+    if job.status != JobStatus.DONE:
+        raise HTTPException(status_code=409, detail=f"the job is {job.status.value}, not done")
+    if job.backend != "lora":
+        raise HTTPException(status_code=422, detail="an evaluation compares a tuned model with its base model: only LoRA jobs have one")
+
+    eval_path = storage.dataset_file(request.dataset_id)
+    if not eval_path.exists():
+        raise HTTPException(status_code=404, detail="dataset not found")
+    rows = read_jsonl(eval_path)
+    if len(rows) > evaluation.MAX_ROWS:
+        raise HTTPException(status_code=422, detail=f"the evaluation set has {len(rows)} rows; one evaluation takes up to {evaluation.MAX_ROWS}")
+    adapter = storage.adapter_dir(job_id)
+    if not adapter.exists():
+        raise HTTPException(status_code=404, detail="the trained adapter is missing")
+    model, tokenizer = lora.load(str(adapter), job.base_model)
+
+    def answer(prompt: str, use_adapter: bool) -> str:
+        return lora.generate(model, tokenizer, prompt, max_new_chars=evaluation.MAX_CHARS, use_adapter=use_adapter, greedy=True)
+
+    result = evaluation.compare(rows, answer)
+
+    training_file = storage.dataset_file(job.dataset_id)
+    trained_on = {evaluation.normalize(row["prompt"]) for row in read_jsonl(training_file)} if training_file.exists() else set()
+    leaked = sum(evaluation.normalize(row["prompt"]) in trained_on for row in rows)
+    return EvaluationOut(job_id=job_id, dataset_id=request.dataset_id, rows=len(rows), prompts_also_in_training=leaked, **result)

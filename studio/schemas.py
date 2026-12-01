@@ -84,3 +84,32 @@ class GenerateRequest(BaseModel):
 class GenerateOut(BaseModel):
     job_id: str
     answer: str
+
+
+class EvaluateRequest(BaseModel):
+    dataset_id: str = Field(pattern=ID_PATTERN)     # an uploaded dataset of questions the model never trained on
+
+
+class ScoreOut(BaseModel):
+    exact_match: float      # the whole answer is right (ignoring case and punctuation)
+    contains: float         # the right answer appears somewhere in what the model said
+    f1: float               # how many of the right words it used, without padding the answer with extras
+
+
+class ExampleOut(BaseModel):
+    prompt: str
+    reference: str
+    base: str
+    tuned: str
+    base_f1: float
+    tuned_f1: float
+
+
+class EvaluationOut(BaseModel):
+    job_id: str
+    dataset_id: str
+    rows: int
+    prompts_also_in_training: int       # questions the model trained on: above 0, the scores are inflated
+    base: ScoreOut
+    tuned: ScoreOut
+    examples: list[ExampleOut]

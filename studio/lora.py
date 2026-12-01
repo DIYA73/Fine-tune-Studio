@@ -216,24 +216,25 @@ def generate(
     temperature: float = 0.8,
     seed: int | None = None,
     use_adapter: bool = True,
+    greedy: bool = False,
 ) -> str:
     """Answer a prompt. With use_adapter=False the adapter is switched off, so the answer comes
-    from the untouched base model: the "before" of a before/after comparison."""
-    if temperature <= 0:
+    from the untouched base model: the "before" of a before/after comparison. With greedy=True
+    the model always takes its most likely next token, so the answer is the same every time:
+    that is what an evaluation needs."""
+    if not greedy and temperature <= 0:
         raise ValueError("temperature must be above 0")
     inputs = tokenizer(prompt_text(prompt), add_special_tokens=False, return_tensors="pt").to(model.device)
     if seed is not None:
         torch.manual_seed(seed)
+    settings = {"do_sample": False} if greedy else {"do_sample": True, "temperature": temperature, "top_p": 0.9, "top_k": 0}
     with nullcontext() if use_adapter else model.disable_adapter():
         output = model.generate(
             **inputs,
             max_new_tokens=min(max_new_chars, MAX_NEW_TOKENS),
-            do_sample=True,
-            temperature=temperature,
-            top_p=0.9,
-            top_k=0,
             eos_token_id=tokenizer.eos_token_id,
             pad_token_id=tokenizer.pad_token_id,
+            **settings,
         )
     text = tokenizer.decode(output[0][inputs["input_ids"].shape[1]:], skip_special_tokens=True)
     return text.split("\nQ:")[0].strip()[:max_new_chars].strip()      # a base model may carry on with a new question
