@@ -5,6 +5,9 @@
 Upload company data, clean it, train a model, evaluate it and serve it behind an API, with a job
 queue and cost tracking.
 
+It answers questions in two ways, and they combine: fine-tune a model on your data (LoRA), or
+hand a model the relevant parts of your documents when it is asked (retrieval, also called RAG).
+
 It has two training backends, chosen per job:
 
 - char: a tiny character-level language model trained from scratch. It takes seconds, runs on the
@@ -19,6 +22,7 @@ It has two training backends, chosen per job:
     uv run uvicorn studio.api:app --reload     then open http://127.0.0.1:8000/docs
     uv run python demo.py                      the character model: upload, train, ask
     uv run python demo_lora.py                 LoRA on a company FAQ: tuned model against base model
+    uv run python demo_rag.py                  four ways to answer, scored on the same questions: original, tuned, retrieval, both
     uv run pytest -v                           the test suite (no downloads: a tiny model is built locally)
 
 ## Results
@@ -48,6 +52,20 @@ run on a laptop CPU with demo_lora.py:
     POST /jobs/{id}/evaluate       LoRA jobs: score the base model and the tuned model on an uploaded
                                    dataset of questions the model never trained on (exact match, contains, f1)
 
+## Retrieval (RAG)
+
+Upload a document and ask questions that are answered from it, with no training:
+
+    POST /knowledge                upload a text or markdown file (up to 1 MB). It is cut into chunks, an
+                                   embedding model turns each chunk into a vector, and the index is saved
+    POST /knowledge/{id}/ask       a question: the most similar chunks (cosine similarity) are put into the
+                                   prompt and the model answers from them; the answer comes with its sources.
+                                   Give a LoRA "job_id" to answer with the tuned model
+    POST /knowledge/{id}/evaluate  score retrieval (is the right chunk found?) and the answers (is the model
+                                   right?) separately, on a dataset of questions and their right answers
+
+Embedding models: minilm (English, 90 MB) or multilingual-e5-small (many languages, 470 MB).
+
 ## Settings that matter
 
     lr              character model: about 0.01. LoRA: about 0.0002 to 0.0005 (the API refuses more than 0.01)
@@ -60,6 +78,10 @@ run on a laptop CPU with demo_lora.py:
     studio/dataset_tools.py   parse, validate, clean and write JSON Lines
     studio/trainer.py         the character model: training, evaluation, saving and generation
     studio/lora.py            the LoRA backend: tokens and labels, training, adapter saving, generation
+    studio/retrieval.py       chunking, embedding, cosine-similarity search, saving the index
+    studio/rag.py             the prompt with the retrieved chunks, and scoring retrieval and answers apart
+    studio/knowledge.py       the /knowledge endpoints
+    studio/evaluation.py      exact match, contains and f1
     studio/jobs.py            the queue: one worker thread trains one job at a time
     studio/costs.py           cost tracking: each backend's estimate is fitted from its own finished jobs
     studio/api.py             the HTTP endpoints; studio/schemas.py is their contract
@@ -78,5 +100,5 @@ run on a laptop CPU with demo_lora.py:
 
 ## Next
 
-A GPU run with a larger model, a database for the jobs, retrieval (answering from documents the model
-was never trained on).
+A GPU run with a larger model, a database for the jobs and the knowledge bases, several documents in one
+knowledge base, a web dashboard.

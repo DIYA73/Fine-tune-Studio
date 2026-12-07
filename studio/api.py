@@ -8,7 +8,7 @@ from dataclasses import asdict
 
 from fastapi import FastAPI, File, HTTPException, Path, UploadFile
 
-from studio import costs, evaluation, jobs, lora, preview, storage, trainer
+from studio import costs, evaluation, jobs, knowledge, lora, preview, storage, trainer
 from studio.dataset_tools import DatasetError, clean_dataset, parse_jsonl, read_jsonl, write_jsonl
 from studio.jobs import JOBS
 from studio.schemas import (
@@ -26,8 +26,9 @@ from studio.schemas import (
 
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 
-app = FastAPI(title="Fine-tune Studio", version="0.3.0")
+app = FastAPI(title="Fine-tune Studio", version="0.4.0")
 app.include_router(preview.router)
+app.include_router(knowledge.router)
 
 
 @app.get("/health")

@@ -205,6 +205,15 @@ def load(adapter_dir: str, base_model: str):
     return model, tokenizer
 
 
+@lru_cache(maxsize=1)
+def load_plain(base_model: str):
+    """The base model on its own, with no adapter: for answering from documents without any fine-tuning."""
+    tokenizer = load_tokenizer(base_model)
+    model = load_base(base_model, pick_device())
+    model.eval()
+    return model, tokenizer
+
+
 # -------------------------------------------------------------------------- generating
 
 @torch.no_grad()
@@ -218,13 +227,28 @@ def generate(
     use_adapter: bool = True,
     greedy: bool = False,
 ) -> str:
-    """Answer a prompt. With use_adapter=False the adapter is switched off, so the answer comes
+    """Answer a question: the model is shown "Q: prompt" and continues after "A:"."""
+    return generate_from_text(model, tokenizer, prompt_text(prompt), max_new_chars, temperature, seed, use_adapter, greedy)
+
+
+@torch.no_grad()
+def generate_from_text(
+    model,
+    tokenizer,
+    text: str,
+    max_new_chars: int = 200,
+    temperature: float = 0.8,
+    seed: int | None = None,
+    use_adapter: bool = True,
+    greedy: bool = False,
+) -> str:
+    """Continue text. With use_adapter=False the adapter is switched off, so the answer comes
     from the untouched base model: the "before" of a before/after comparison. With greedy=True
     the model always takes its most likely next token, so the answer is the same every time:
     that is what an evaluation needs."""
     if not greedy and temperature <= 0:
         raise ValueError("temperature must be above 0")
-    inputs = tokenizer(prompt_text(prompt), add_special_tokens=False, return_tensors="pt").to(model.device)
+    inputs = tokenizer(text, add_special_tokens=False, return_tensors="pt").to(model.device)
     if seed is not None:
         torch.manual_seed(seed)
     settings = {"do_sample": False} if greedy else {"do_sample": True, "temperature": temperature, "top_p": 0.9, "top_k": 0}
