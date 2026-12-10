@@ -38,6 +38,29 @@ run on a laptop CPU with demo_lora.py:
   That is what the evaluate endpoint is for: it scores both models on questions worded differently
   from the training data, and tells you when a question was also in the training data
 
+### Four ways to answer, scored on the same 18 reworded questions
+
+demo_rag.py trains the LoRA model and then answers 18 questions that are worded differently from the
+training data (examples/acme_eval.jsonl), in four ways. An answer counts as right when its f1 against
+the true answer is at least 0.8.
+
+    original model            0 of 18
+    tuned with LoRA          11 of 18
+    original + retrieval      1 of 18
+    tuned + retrieval         9 of 18
+
+Retrieval itself worked: the chunk with the right answer was ranked first for 15 of 18 questions and
+within the top 3 for 17 of 18.
+
+- Fine-tuning taught the model the company's facts: 0 of 18 became 11 of 18, on questions it never
+  trained on.
+- Search was not the problem, the model was. Even with the right chunk in its prompt, the original
+  135M-parameter model answered only 1 of 18 correctly: a model this small cannot reliably use text it
+  is shown.
+- Adding retrieval to the tuned model made it worse (11 down to 9). It was tuned on bare questions and
+  never saw a prompt with context in it, so the extra text probably confused it. Tuning on prompts that
+  include retrieved chunks, or using a larger model, is the next experiment.
+
 ## The pipeline
 
     POST /datasets                 upload a JSON Lines file of {"prompt": ..., "response": ...} rows.
