@@ -2,15 +2,17 @@
 the image LoRA that nobody holds a copyright on.
 
 The Met marks every artwork it believes to be in the public domain with isPublicDomain, and its
-images of those are free for any use, commercial included. This script searches its hand-coloured
-19th-century fashion plates, keeps the public-domain ones that have an image, and saves them next to
-a credits file. data/ is git-ignored, so the images stay on your machine.
+images of those are free for any use, commercial included. This script searches the titles of its
+19th-century fashion plates and keeps the public-domain ones that have an image and whose title is
+about fashion: a search alone also matches furniture plates and portraits. They are saved next to a
+credits file. data/ is git-ignored, so the images stay on your machine.
 
-    uv run python fetch_fashion_plates.py                         30 plates into data/brand
-    uv run python fetch_fashion_plates.py data/plates --count 40
+    uv run python fetch_fashion_plates.py                          30 plates into data/plates
+    uv run python fetch_fashion_plates.py data/more --count 50
 """
 import argparse
 import json
+import re
 import time
 import urllib.error
 import urllib.parse
@@ -23,11 +25,13 @@ from PIL import Image
 API = "https://collectionapi.metmuseum.org/public/collection"
 HEADERS = {"User-Agent": "fine-tune-studio/0.1 (+https://github.com/DIYA73/Fine-tune-Studio)"}
 DRAWINGS_AND_PRINTS = 9          # the Met department that keeps its fashion plates
-SEARCHES = [                     # one look first: plates from the same Paris fashion journals, then any of the period
-    {"q": "Journal des Dames et des Demoiselles", "departmentId": DRAWINGS_AND_PRINTS},
-    {"q": "Moniteur de la Mode", "departmentId": DRAWINGS_AND_PRINTS},
-    {"q": "fashion plate", "departmentId": DRAWINGS_AND_PRINTS, "dateBegin": 1840, "dateEnd": 1890},
+SEARCHES = [                     # title searches, the most consistent look first: Paris fashion magazines of about 1850 to 1890
+    {"q": "The Latest Fashions", "title": "true", "departmentId": DRAWINGS_AND_PRINTS},
+    {"q": "Toilettes", "title": "true", "departmentId": DRAWINGS_AND_PRINTS},
+    {"q": "Modes", "title": "true", "departmentId": DRAWINGS_AND_PRINTS},
+    {"q": "fashion plate", "title": "true"},
 ]
+FASHION_TITLE = re.compile(r"\b(fashions?|modes?|toilettes?|costumes?|dress(es)?)\b", re.IGNORECASE)
 MAX_CHECKS = 400                 # artworks looked at in all, so a search with few usable images cannot run forever
 MIN_SIDE = 512                   # smaller images would have to be blown up to train at 512 x 512
 MAX_SIDE = 1024                  # bigger ones are shrunk before saving: training never needs more
@@ -46,15 +50,17 @@ def search(filters: dict) -> list[int]:
     return json.loads(get(f"{API}/v1.1/search?{query}")).get("objectIDs") or []
 
 
-def public_domain_plate(object_id: int) -> dict | None:
-    """The artwork's credits and image links, or None when it is not public domain or has no image."""
+def fashion_plate(object_id: int) -> dict | None:
+    """The artwork's credits and image links, or None unless it is public domain, has an image and
+    has a title about fashion ("modes" counts, "modern" does not)."""
     record = json.loads(get(f"{API}/v1/objects/{object_id}"))
     images = [url for url in (record.get("primaryImageSmall"), record.get("primaryImage")) if url]
-    if not record.get("isPublicDomain") or not images:
+    title = record.get("title", "")
+    if not record.get("isPublicDomain") or not images or not FASHION_TITLE.search(title):
         return None
     return {
         "id": object_id,
-        "title": record.get("title", ""),
+        "title": title,
         "artist": record.get("artistDisplayName", ""),
         "date": record.get("objectDate", ""),
         "page": record.get("objectURL", ""),
@@ -75,7 +81,7 @@ def download(plate: dict):
 
 def main():
     parser = argparse.ArgumentParser(description="Download public-domain fashion plates from The Met.")
-    parser.add_argument("folder", nargs="?", type=Path, default=Path("data") / "brand", help="where to save them (default: data/brand)")
+    parser.add_argument("folder", nargs="?", type=Path, default=Path("data") / "plates", help="where to save them (default: data/plates)")
     parser.add_argument("--count", type=int, default=30, help="how many plates (default: 30)")
     args = parser.parse_args()
     args.folder.mkdir(parents=True, exist_ok=True)
@@ -88,7 +94,7 @@ def main():
             ids = search(filters)
         except (urllib.error.URLError, TimeoutError, ValueError) as err:
             raise SystemExit(f"The Met's search did not answer ({err}); check the internet connection and try again")
-        print(f"searching {repr(filters['q'])}: {len(ids)} artworks with images")
+        print(f"titles with {repr(filters['q'])}: {len(ids)} artworks with images")
         for object_id in ids:
             if len(credits) >= args.count or len(seen) >= MAX_CHECKS:
                 break
@@ -97,7 +103,7 @@ def main():
             seen.add(object_id)
             time.sleep(PAUSE)
             try:
-                plate = public_domain_plate(object_id)
+                plate = fashion_plate(object_id)
                 image = download(plate) if plate else None
             except Exception as err:          # one bad record or image must not stop the rest
                 print(f"   skipped {object_id}: {err}")
@@ -110,7 +116,7 @@ def main():
             print(f"   {len(credits):>2}/{args.count}  {name}  {plate['title'][:70]}")
 
     (args.folder / "credits.json").write_text(json.dumps(credits, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"{len(credits)} public-domain plates in {args.folder} (looked at {len(seen)} artworks); credits in {args.folder / 'credits.json'}")
+    print(f"{len(credits)} public-domain fashion plates in {args.folder} (looked at {len(seen)} artworks); credits in {args.folder / 'credits.json'}")
     if len(credits) < 20:
         print("fewer than 20: training still works, but 20 to 50 images give a steadier style")
 
