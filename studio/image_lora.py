@@ -42,10 +42,12 @@ INFO_FILE = "image_lora.json"                               # saved next to the 
 WHITE = (255, 255, 255)
 NEGATIVE_PROMPT = "lowres, blurry, deformed, bad anatomy, watermark, text"
 FASHION_PROMPTS = [         # {trigger} is replaced by the trigger phrase
-    "{trigger}, an evening gown, full length, plain studio background",
-    "{trigger}, an oversized denim jacket, front view, plain background",
-    "{trigger}, a summer dress with a floral print, full length",
-    "{trigger}, a tailored wool coat, runway photo",
+    # Worded like the captions ("a woman in ..."), and with no "photo" in them: photo words pull a
+    # drawing away from the trained style. Modern garments, to show the style carries over to them.
+    "{trigger}, a woman in an evening gown, full length",
+    "{trigger}, a woman in an oversized denim jacket and jeans, full length",
+    "{trigger}, a woman in a floral summer dress, full length",
+    "{trigger}, a man in a tailored wool coat, full length",
 ]
 
 
@@ -82,8 +84,10 @@ def find_images(folder: Path) -> list[Path]:
 
 def caption_for(image: Path, trigger: str) -> str:
     """What an image is trained with. A .txt file next to it ("look01.txt" for "look01.jpg") says
-    what it shows; without one it is just "a fashion design". The trigger phrase always comes first,
-    so the style gets tied to the trigger, while the garments stay tied to their own words."""
+    what it shows; without one it is just "a fashion design". The trigger phrase always comes first.
+    Describe the content (who, which garments, colours, setting), never the style: whatever the
+    captions leave out, the trigger learns. With no captions it learns the content as well, and then
+    draws that content into everything, whatever the prompt asks for."""
     text_file = image.with_suffix(".txt")
     described = text_file.read_text(encoding="utf-8").strip() if text_file.exists() else ""
     return f"{trigger}, {described or 'a fashion design'}"

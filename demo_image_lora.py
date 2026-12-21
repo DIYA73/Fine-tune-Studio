@@ -2,7 +2,9 @@
 the same prompts with and without the LoRA, side by side.
 
 Put 20 to 50 images of one brand's designs in a folder; data/ is git-ignored, so data/brand works
-well. Optionally, a .txt file next to an image says what it shows ("look01.txt" for "look01.jpg").
+well. A .txt file next to an image says what it shows ("look01.txt" for "look01.jpg"): the people,
+garments, colours and setting, not the style. Whatever the captions leave out, the trigger phrase
+learns, so without them the LoRA copies the training images' content into every drawing.
 
     uv run python demo_image_lora.py data/brand --steps 30             a quick check that everything runs
     uv run python demo_image_lora.py data/brand                        the real run: 800 steps
@@ -37,6 +39,9 @@ def train(args) -> Path:
     described = sum(1 for image, _ in examples if image.with_suffix(".txt").exists())
     print(f"1. {len(examples)} images in {args.images} ({described} with a .txt description), training on {device.type}")
     print(f"   first caption: {repr(examples[0][1])}")
+    if described < len(examples):
+        print(f"   tip: {len(examples) - described} images have no .txt saying what they show; the LoRA will "
+              "copy their content (not just their style) into every drawing")
     if device.type == "cpu":
         print("   no GPU found: image training on a CPU takes hours")
     print("2. loading Stable Diffusion 1.5 and encoding the images (the first run downloads about 2 GB)...")
