@@ -8,6 +8,10 @@ queue and cost tracking.
 It answers questions in two ways, and they combine: fine-tune a model on your data (LoRA), or
 hand a model the relevant parts of your documents when it is asked (retrieval, also called RAG).
 
+It also learns a look: an image LoRA teaches Stable Diffusion 1.5 a fashion brand's drawing style
+from a folder of images, and CLIP measures how much style it adds and how much of the asked-for
+garment it keeps.
+
 It has two training backends, chosen per job:
 
 - char: a tiny character-level language model trained from scratch. It takes seconds, runs on the
@@ -23,6 +27,8 @@ It has two training backends, chosen per job:
     uv run python demo.py                      the character model: upload, train, ask
     uv run python demo_lora.py                 LoRA on a company FAQ: tuned model against base model
     uv run python demo_rag.py                  four ways to answer, scored on the same questions: original, tuned, retrieval, both
+    uv run python demo_image_lora.py ...       the image LoRA: learn a drawing style from a folder of images (below)
+    uv run python eval_image_lora.py ...       score the image LoRA with CLIP at several strengths (below)
     uv run pytest -v                           the test suite (no downloads: a tiny model is built locally)
 
 ## Results
@@ -89,6 +95,75 @@ Upload a document and ask questions that are answered from it, with no training:
 
 Embedding models: minilm (English, 90 MB) or multilingual-e5-small (many languages, 470 MB).
 
+## Image LoRA: a fashion brand's drawing style
+
+The same idea for images: a LoRA on Stable Diffusion 1.5's UNet learns a look from a folder of
+pictures. A brand's own designs would go in; here 17 public-domain fashion plates, hand-coloured
+prints from 19th-century fashion magazines, stand in for them. Training runs on the GPU of a 16 GB
+Apple Silicon Mac: 800 steps in 16 minutes, 1,594,368 of 861,115,332 UNet parameters (0.19%), a
+6.4 MB file.
+
+![The 17 training plates](docs/image-lora/training_plates.jpg)
+
+    uv run python fetch_fashion_plates.py          the plates, from The Met's Open Access collection
+    uv run python demo_image_lora.py data/plates --out data/image-lora/plates-captioned
+                                                   train, then draw the same prompts with and without the LoRA
+    uv run python demo_image_lora.py --adapter data/image-lora/plates-captioned --scale 1 1.5 2
+                                                   draw again at several strengths, side by side
+    uv run python eval_image_lora.py data/image-lora/plates-captioned --images data/plates
+                                                   score every strength with CLIP
+
+Every image has a caption: a .txt file next to it that says what it shows ("two women in bustle
+dresses and tall hats, one in a blue and white checked dress with a fan, ..."). The trigger phrase,
+"neergz style", goes in front of every caption, and in front of every prompt that should get the look.
+
+![The base model, then the LoRA at strength 1, 1.5 and 2](docs/image-lora/strengths.jpg)
+
+### What it showed
+
+**Captions decide what the trigger learns.** The first run gave every plate the same caption, "a
+fashion design". The trigger then learned what the plates show as well as how they are drawn: asked
+for a denim jacket or a floral summer dress, the LoRA drew 1860s gowns. Whatever the captions leave
+out, the trigger learns. Captions that say who and what is in each plate leave it only the style, and
+the garments in the prompt survive, as in the picture above.
+
+![One caption for every plate, at strength 1.6: whatever the prompt asks for, 1860s gowns](docs/image-lora/without_captions.jpg)
+
+**The strength is a trade-off, so it is measured.** eval_image_lora.py draws 8 garments with the base
+model and at 5 strengths, and scores the drawings with CLIP (ViT-B/32) on the two measures
+style-tuning papers report. Style is how much a drawing looks like the training plates: its image
+similarity to all 17, averaged. Garment is how well it still matches the prompt with the trigger left
+out: image-text similarity.
+
+| strength | style (CLIP-I) | garment (CLIP-T) |
+|---|---|---|
+| base model | 0.446 | 0.298 |
+| 1 | 0.492 | 0.307 |
+| 1.25 | 0.520 | 0.308 |
+| 1.5 | 0.555 | 0.301 |
+| 1.75 | **0.571** | 0.293 |
+| 2 | 0.552 | 0.283 |
+| the training plates, among themselves | 0.811 | |
+
+Style rises until 1.75 while the garment score stays within 2% of the base model's (0.293 against
+0.298). At 2 both fall: the drawings start to come apart. The script picks the most style that keeps
+the garment score within 5% of the base model's, which is 1.75. The cost is uneven, though: from 1.5
+to 1.75 the trench coat drops from 0.312 to 0.279, and the pleated skirt with a silk blouse from 0.288
+to 0.254, so 1.5 is the safer choice when the garment matters more than the look.
+
+**The style reaches what the plates show.** Gowns, dresses, coats and suits become plates. A denim
+outfit and a knitted sweater stay photographs up to 1.75, and at 2 the denim turns into a cartoon:
+17 plates of 19th-century fashion show nothing like them. A brand that trains on its own designs
+covers its own garments.
+
+17 training images, and 8 prompts with one seed each, make these scores an indication rather than a
+benchmark; --seeds 0 1 2 gives steadier ones. Stable Diffusion 1.5 (CreativeML OpenRAIL-M licence)
+draws at 512 x 512, and its safety checker, which stays on, now and then blacks out an evening gown
+by mistake: draw again with another --seed.
+
+The plates are public domain (CC0), from The Metropolitan Museum of Art's Open Access collection:
+[386320](https://www.metmuseum.org/art/collection/search/386320), [398875](https://www.metmuseum.org/art/collection/search/398875), [398882](https://www.metmuseum.org/art/collection/search/398882), [398884](https://www.metmuseum.org/art/collection/search/398884), [399205](https://www.metmuseum.org/art/collection/search/399205), [399206](https://www.metmuseum.org/art/collection/search/399206), [399208](https://www.metmuseum.org/art/collection/search/399208), [399211](https://www.metmuseum.org/art/collection/search/399211), [399212](https://www.metmuseum.org/art/collection/search/399212), [399214](https://www.metmuseum.org/art/collection/search/399214), [399219](https://www.metmuseum.org/art/collection/search/399219), [399220](https://www.metmuseum.org/art/collection/search/399220), [399310](https://www.metmuseum.org/art/collection/search/399310), [399311](https://www.metmuseum.org/art/collection/search/399311), [399313](https://www.metmuseum.org/art/collection/search/399313), [421678](https://www.metmuseum.org/art/collection/search/421678), [919442](https://www.metmuseum.org/art/collection/search/919442).
+
 ## Settings that matter
 
     lr              character model: about 0.01. LoRA: about 0.0002 to 0.0005 (the API refuses more than 0.01)
@@ -104,6 +179,8 @@ Embedding models: minilm (English, 90 MB) or multilingual-e5-small (many languag
     studio/retrieval.py       chunking, embedding, cosine-similarity search, saving the index
     studio/rag.py             the prompt with the retrieved chunks, and scoring retrieval and answers apart
     studio/knowledge.py       the /knowledge endpoints
+    studio/image_lora.py      the image LoRA: captions, Stable Diffusion 1.5 LoRA training, saving, drawing at several strengths
+    studio/image_eval.py      CLIP scores for the image LoRA: style (like the training images) and garment (like the prompt)
     studio/evaluation.py      exact match, contains and f1
     studio/jobs.py            the queue: one worker thread trains one job at a time
     studio/costs.py           cost tracking: each backend's estimate is fitted from its own finished jobs
@@ -112,8 +189,10 @@ Embedding models: minilm (English, 90 MB) or multilingual-e5-small (many languag
 ## Known limits
 
 - Jobs are kept in memory: restart the server and the job list is empty (trained models stay on disk).
-- Both trainers run on the CPU. The character model takes up to 200,000 characters of data and LoRA up
-  to 1,000 rows of at most 256 tokens. Bigger datasets need a GPU backend.
+- The two text trainers run on the CPU. The character model takes up to 200,000 characters of data and
+  LoRA up to 1,000 rows of at most 256 tokens. Bigger datasets need a GPU backend.
+- The image LoRA wants a GPU (CUDA, or an Apple Silicon Mac's): on a CPU it takes hours. It runs from
+  the command line and is not yet a job in the API's queue.
 - LoRA downloads its base model the first time it is used (about 270 MB for SmolLM2-135M-Instruct).
 - LoRA uses a plain "Q: ... A: ..." format instead of the model's chat template, so it works with any
   causal language model.
@@ -123,5 +202,6 @@ Embedding models: minilm (English, 90 MB) or multilingual-e5-small (many languag
 
 ## Next
 
-A GPU run with a larger model, a database for the jobs and the knowledge bases, several documents in one
+A GPU run with a larger model, the image LoRA as a job in the API (upload images, caption them
+automatically, train, score), a database for the jobs and the knowledge bases, several documents in one
 knowledge base, a web dashboard.
