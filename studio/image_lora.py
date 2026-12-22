@@ -356,20 +356,23 @@ def draw(pipe, prompts: list[str], seed: int = 0, steps: int = 25, size: int = R
     return drawings
 
 
-def before_after(lora_dir: Path, prompts: list[str] | None = None, seed: int = 0, lora_scale: float = 1.0,
+def before_after(lora_dir: Path, prompts: list[str] | None = None, seed: int = 0, lora_scale: float | list[float] = 1.0,
                  steps: int = 25, size: int = RESOLUTION, full_precision: bool = False):
-    """The same prompts and seeds drawn by the base model alone, then with the LoRA. Without prompts,
-    the fashion set is used with the LoRA's trigger phrase. Returns the prompts and (before, after) pairs."""
+    """The same prompts and seeds drawn by the base model alone, then with the LoRA at each strength
+    in lora_scale (one number, or several to compare). Without prompts, the fashion set is used with
+    the LoRA's trigger phrase. Returns the prompts and one row per prompt: the base drawing, then
+    one drawing per strength. With one strength, the rows are (before, after) pairs."""
     info = read_info(lora_dir)
     prompts = prompts or [prompt.format(trigger=info["trigger"]) for prompt in FASHION_PROMPTS]
+    scales = [lora_scale] if isinstance(lora_scale, (int, float)) else list(lora_scale)
     pipe = load_pipeline(info["base_model"], full_precision)
-    before = draw(pipe, prompts, seed, steps, size)
+    base = draw(pipe, prompts, seed, steps, size)
     pipe.load_lora_weights(str(lora_dir))
     try:
-        after = draw(pipe, prompts, seed, steps, size, lora_scale=lora_scale)
+        styled = [draw(pipe, prompts, seed, steps, size, lora_scale=scale) for scale in scales]
     finally:
         pipe.unload_lora_weights()               # the cached pipeline goes back to the plain base model
-    return prompts, list(zip(before, after))
+    return prompts, list(zip(base, *styled))
 
 
 def label_font(size: int):
@@ -390,20 +393,22 @@ def shorten(pen, text: str, font, width: float) -> str:
     return text + "..."
 
 
-def grid(prompts: list[str], pairs: list[tuple[Drawing, Drawing]], header: tuple[str, str] = ("base model", "with the LoRA")):
-    """One row per prompt, the base model on the left and the LoRA on the right, labelled."""
+def grid(prompts: list[str], rows: list[tuple[Drawing, ...]], header: tuple[str, ...] = ("base model", "with the LoRA")):
+    """One row per prompt and one labelled column per drawing in a row: the base model on the left,
+    then the LoRA (at each strength, when there are several)."""
     from PIL import Image, ImageDraw
 
-    width, height = pairs[0][0].image.size
+    width, height = rows[0][0].image.size
+    columns = len(rows[0])
     head, label = 48, 32
-    sheet = Image.new("RGB", (2 * width, head + len(pairs) * (label + height)), WHITE)
+    sheet = Image.new("RGB", (columns * width, head + len(rows) * (label + height)), WHITE)
     pen = ImageDraw.Draw(sheet)
     big, small = label_font(24), label_font(16)
     for column, text in enumerate(header):
         pen.text((column * width + 12, 12), shorten(pen, text, big, width - 24), fill=(0, 0, 0), font=big)
-    for row, (prompt, (before, after)) in enumerate(zip(prompts, pairs)):
+    for row, (prompt, drawings) in enumerate(zip(prompts, rows)):
         top = head + row * (label + height)
-        pen.text((12, top + 8), shorten(pen, prompt, small, 2 * width - 24), fill=(90, 90, 90), font=small)
-        sheet.paste(before.image, (0, top + label))
-        sheet.paste(after.image, (width, top + label))
+        pen.text((12, top + 8), shorten(pen, prompt, small, columns * width - 24), fill=(90, 90, 90), font=small)
+        for column, drawing in enumerate(drawings):
+            sheet.paste(drawing.image, (column * width, top + label))
     return sheet

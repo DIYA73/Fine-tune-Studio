@@ -195,6 +195,14 @@ def test_save_then_draw_before_and_after(tiny_sd, brand, tmp_path):
     sheet = image_lora.grid(prompts, pairs, ("Stable Diffusion 1.5", f"+ LoRA: {TRIGGER}"))
     assert sheet.size == (2 * SIZE, 48 + len(pairs) * (32 + SIZE))
 
+    # several strengths side by side: one row per prompt, the base drawing first
+    _, rows = image_lora.before_after(lora_dir, prompts[:1], steps=2, size=SIZE, lora_scale=[0.0, 1.0])
+    [(base, off, on)] = rows
+    assert off.image.tobytes() == base.image.tobytes()               # strength 0 draws what the base model draws
+    assert on.image.tobytes() == after.image.tobytes()               # strength 1 is the default
+    sheet = image_lora.grid(prompts[:1], rows, ("Stable Diffusion 1.5", "+ LoRA at 0", "+ LoRA at 1"))
+    assert sheet.size == (3 * SIZE, 48 + 32 + SIZE)
+
 
 def test_read_info_explains_a_folder_without_a_lora(tmp_path):
     with pytest.raises(FileNotFoundError, match="not a folder that save"):

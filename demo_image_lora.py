@@ -9,6 +9,7 @@ learns, so without them the LoRA copies the training images' content into every 
     uv run python demo_image_lora.py data/brand --steps 30             a quick check that everything runs
     uv run python demo_image_lora.py data/brand                        the real run: 800 steps
     uv run python demo_image_lora.py --adapter data/image-lora/brand   draw again with a LoRA saved earlier
+    uv run python demo_image_lora.py --adapter data/image-lora/brand --scale 1 1.5 2   three strengths side by side
 
 The first run downloads Stable Diffusion 1.5: about 2 GB to train, 0.6 GB more (its safety checker)
 to draw. On an Apple Silicon Mac it trains on the GPU.
@@ -80,7 +81,8 @@ def main():
     parser.add_argument("--out", type=Path, help="where the LoRA goes (default: data/image-lora/<folder name>)")
     parser.add_argument("--adapter", type=Path, help="skip training and draw with a LoRA saved earlier")
     parser.add_argument("--prompt", action="append", help="draw this prompt instead of the fashion set; repeat for more")
-    parser.add_argument("--scale", type=float, default=1.0, help="LoRA strength when drawing (default: 1.0)")
+    parser.add_argument("--scale", type=float, nargs="+", default=[1.0],
+                        help="LoRA strength when drawing; give several to compare them side by side, as in --scale 1 1.5 2 (default: 1)")
     parser.add_argument("--fp32", action="store_true", help="draw in full precision, if half precision gives black images")
     parser.add_argument("--seed", type=int, default=0)
     args = parser.parse_args()
@@ -94,19 +96,26 @@ def main():
         raise SystemExit(f"stopped: {err}")
 
     count = len(args.prompt) if args.prompt else len(image_lora.FASHION_PROMPTS)
-    print(f"4. drawing {count} prompt{'' if count == 1 else 's'} with and without the LoRA, from the same starting noise...")
+    strengths = ", ".join(f"{scale:g}" for scale in args.scale)
+    print(f"4. drawing {count} prompt{'' if count == 1 else 's'} without the LoRA, then with it at strength {strengths}, "
+          "from the same starting noise...")
     started = time.perf_counter()
-    prompts, pairs = image_lora.before_after(lora_dir, args.prompt, seed=args.seed, lora_scale=args.scale, full_precision=args.fp32)
-    sheet = image_lora.grid(prompts, pairs, ("Stable Diffusion 1.5", f"+ LoRA: {info['trigger']}"))
+    prompts, rows = image_lora.before_after(lora_dir, args.prompt, seed=args.seed, lora_scale=args.scale, full_precision=args.fp32)
+    if args.scale == [1.0]:
+        labels = [f"+ LoRA: {info['trigger']}"]
+    else:
+        labels = [f"+ LoRA at {scale:g}" for scale in args.scale]
+    sheet = image_lora.grid(prompts, rows, ("Stable Diffusion 1.5", *labels))
     out_file = lora_dir / "before_after.png"
     sheet.save(out_file)
     print(f"   done in {duration(time.perf_counter() - started)}: {out_file}")
-    for number, (before, after) in enumerate(pairs, start=1):
-        for side, drawing in (("before", before), ("after", after)):
+    columns = ["the base model", *(f"the LoRA at {scale:g}" for scale in args.scale)]
+    for number, drawings in enumerate(rows, start=1):
+        for column, drawing in zip(columns, drawings):
             if drawing.flagged:
-                print(f"   prompt {number} ({side}) is black: the safety checker flagged it; try another --seed")
+                print(f"   prompt {number} ({column}) is black: the safety checker flagged it; try another --seed")
             elif drawing.black:
-                print(f"   prompt {number} ({side}) is black but was not flagged: run again with --fp32")
+                print(f"   prompt {number} ({column}) is black but was not flagged: run again with --fp32")
     print(f"   look at it:  open {out_file}")
 
 
