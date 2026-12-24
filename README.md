@@ -85,33 +85,34 @@ examples/acme_preferences.jsonl has 102 pairs. For 30 questions the FAQ doesn't 
 the FAQ's own questions, the right answer beats a near miss (a wrong number, or another question's
 answer), and it also beats the handoff, so the model doesn't learn to hand everything off.
 
-demo_dpo.py trains the LoRA model, then 8 epochs of DPO from it, and scores both models on the 18
-reworded FAQ questions and on 14 new questions the FAQ doesn't answer
+demo_dpo.py trains the LoRA model, then 8 epochs of DPO from it (40 seconds on a laptop CPU), and
+scores both models on the 18 reworded FAQ questions and on 14 new questions the FAQ doesn't answer
 (examples/acme_unknown_eval.jsonl, where the right answer is the handoff):
 
                                        LoRA model   DPO (alpha 1)   plain DPO (alpha 0)
-    FAQ questions answered right        11 of 18      11 of 18          1 of 18
+    FAQ questions answered right        11 of 18       9 of 18          1 of 18
     new questions handed off             0 of 14      10 of 14          0 of 14
 
-- 10 of the 14 new questions now get the handoff, and the FAQ questions stay at 11 of 18. On the 10
-  pairs held out for validation, the chosen answer was the more likely one for 8 before and all 10
+- 10 of the 14 new questions now get the handoff, and the FAQ score drops from 11 to 9 of 18. On the
+  10 pairs held out for validation, the chosen answer was the more likely one for 8 before and all 10
   after.
 - The 4 new questions it still answers sit next to FAQ facts: last year's revenue (it answered with a
   price), a teachers' discount (it gave the student discount), extra storage by the gigabyte, and a
   Premium plan (it gave the Team plan's price). The pairs taught it that questions unlike the FAQ get
   the handoff; questions close to an FAQ answer need pairs of their own.
-- The FAQ score held at 11, but not the same 11: the Team price is now complete ("for up to 10
-  seats"), while support hours lost "Monday to Friday". One FAQ question, two-step login, was wrong
-  before and now gets "Yes, I don't have that information. Please contact Acme support.": a handoff
-  where the FAQ has the answer.
+- Four FAQ answers changed. The Team price became complete ("for up to 10 seats"), and three got
+  worse: support hours lost "Monday to Friday", the data location lost "Virginia or Singapore", and
+  the API limit became "60 minutes per request per key". The same run on a Linux machine with PyTorch
+  2.16 kept 11 of 18 and lost only the support hours: with this little data, small differences in
+  floating-point arithmetic between machines move an answer or two.
 - Plain DPO broke the model. Its loss only asks for a gap between the chosen and the rejected answer,
   and the model can widen that gap by making both less likely. Here it did: on the held-out pairs, the
-  chosen answers' log-probability per token fell from -1.50 to -3.17 while the rejected ones' fell from
+  chosen answers' log-probability per token fell from -1.50 to -3.15 while the rejected ones' fell from
   -5.61 to -9.60. The training loss reached 0.001, the held-out pairs stayed at 8 of 10, and the answers
   filled up with invented numbers ("New accounts get a 125 day free trial") and broken words. alpha adds
   the chosen answers' own next-token loss (as in Pang et al., 2024 and Llama 3): with alpha 1 the chosen
-  answers rose from -1.50 to -0.31 per token, while the rejected ones still fell, to -6.34. alpha=0
-  turns it off; every DPO job reports these four numbers.
+  answers rose from -1.50 to -0.28 per token, and the rejected ones fell to -5.86. alpha=0 turns it
+  off; every DPO job reports these four numbers.
 
 ## The pipeline
 

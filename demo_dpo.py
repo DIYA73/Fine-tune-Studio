@@ -9,7 +9,7 @@
 
 Run it from the project folder:  uv run python demo_dpo.py
     --alpha 0      plain DPO, without the chosen answers' own loss: see why that term is there
-It trains on your CPU (STUDIO_DEVICE=mps tries the Mac GPU): allow 5 to 10 minutes.
+It trains on your CPU (STUDIO_DEVICE=mps tries the Mac GPU): about 2 minutes on an M5 MacBook Pro.
 It talks to the API with the standard library only, so it needs no extra packages.
 """
 import argparse
