@@ -25,17 +25,34 @@ class DatasetReport:
         return round(self.kept / self.total, 4)
 
 
-def validate_row(row) -> list[str]:
+SFT_KEYS = ("prompt", "response")                     # a question and the answer to learn
+PREFERENCE_KEYS = ("prompt", "chosen", "rejected")      # a question, the answer you want and one you don't (DPO)
+
+
+def row_kind(row) -> str:
+    """"preference" for a row with a chosen and a rejected answer, "sft" for any other row."""
+    return "preference" if isinstance(row, dict) and "chosen" in row and "rejected" in row else "sft"
+
+
+def dataset_kind(rows: list) -> str:
+    """A dataset is of the kind of its first row; rows of the other kind count as invalid."""
+    first = next((row for row in rows if isinstance(row, dict)), None)
+    return row_kind(first) if first is not None else "sft"
+
+
+def validate_row(row, kind: str = "sft") -> list[str]:
     """Return the problems found in one row. An empty list means the row is valid."""
     if not isinstance(row, dict):
         return ["not a dict"]
     problems = []
-    for key in ("prompt", "response"):
+    for key in PREFERENCE_KEYS if kind == "preference" else SFT_KEYS:
         value = row.get(key)
         if not isinstance(value, str):
             problems.append(f"missing {key}")
         elif not value.strip():
             problems.append(f"empty {key}")
+    if kind == "preference" and not problems and row["chosen"].strip() == row["rejected"].strip():
+        problems.append("chosen and rejected are the same")      # nothing to prefer
     return problems
 
 
@@ -65,18 +82,21 @@ def stream_jsonl(path) -> Iterator[dict]:
                 yield json.loads(line)
 
 
-def clean_dataset(rows: list) -> tuple[list[dict], DatasetReport]:
-    """Drop invalid rows and duplicates and strip the text. Returns (kept_rows, report)."""
+def clean_dataset(rows: list, kind: str | None = None) -> tuple[list[dict], DatasetReport]:
+    """Drop invalid rows and duplicates and strip the text. Returns (kept_rows, report).
+    kind is "sft" or "preference"; by default the first row decides (see dataset_kind)."""
+    kind = kind or dataset_kind(rows)
+    keys = PREFERENCE_KEYS if kind == "preference" else SFT_KEYS
     seen = set()
     kept = []
     invalid = 0
     duplicates = 0
     for row in rows:
-        if validate_row(row):
+        if validate_row(row, kind):
             invalid += 1
             continue
-        cleaned = {**row, "prompt": row["prompt"].strip(), "response": row["response"].strip()}
-        key = (cleaned["prompt"], cleaned["response"])
+        cleaned = {**row, **{key: row[key].strip() for key in keys}}
+        key = tuple(cleaned[k] for k in keys)
         if key in seen:
             duplicates += 1
             continue

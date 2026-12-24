@@ -12,7 +12,7 @@ It also learns a look: an image LoRA teaches Stable Diffusion 1.5 a fashion bran
 from a folder of images, and CLIP measures how much style it adds and how much of the asked-for
 garment it keeps.
 
-It has two training backends, chosen per job:
+It has three training backends, chosen per job:
 
 - char: a tiny character-level language model trained from scratch. It takes seconds, runs on the
   CPU and needs nothing downloaded, so it proves the whole pipeline.
@@ -20,6 +20,9 @@ It has two training backends, chosen per job:
   Qwen2.5-0.5B-Instruct as a bigger choice). LoRA freezes the model and trains small extra matrices,
   about 1% of the parameters, so the result is a small adapter file. Ask the tuned model a question,
   or the untouched base model with "adapter": false, and compare the answers.
+- dpo: preference tuning (DPO) of a LoRA job's model. From pairs of a better and a worse answer to the
+  same question, the model learns to prefer the better one. Here it teaches the FAQ model to say "I
+  don't know" instead of making an answer up.
 
 ## Run it
 
@@ -27,6 +30,7 @@ It has two training backends, chosen per job:
     uv run python demo.py                      the character model: upload, train, ask
     uv run python demo_lora.py                 LoRA on a company FAQ: tuned model against base model
     uv run python demo_rag.py                  four ways to answer, scored on the same questions: original, tuned, retrieval, both
+    uv run python demo_dpo.py                  DPO: the tuned model learns to say "I don't know" instead of making an answer up
     uv run python demo_image_lora.py ...       the image LoRA: learn a drawing style from a folder of images (below)
     uv run python eval_image_lora.py ...       score the image LoRA with CLIP at several strengths (below)
     uv run pytest -v                           the test suite (no downloads: a tiny model is built locally)
@@ -67,19 +71,67 @@ within the top 3 for 17 of 18.
   never saw a prompt with context in it, so the extra text probably confused it. Tuning on prompts that
   include retrieved chunks, or using a larger model, is the next experiment.
 
+### Saying "I don't know": preference tuning with DPO
+
+The tuned model knows the FAQ's facts, but it answers every question as if the FAQ covered it: asked
+"Can I pay with PayPal?", it said "Yes, you can buy Python with PayPal." DPO (Direct Preference
+Optimization, Rafailov et al., 2023) teaches it with pairs of answers to the same question, one chosen
+and one rejected, so each pair says what to avoid as well as what to write. It makes the chosen answer
+more likely than the rejected one, each measured against a frozen copy of the model it started from,
+so the model moves only where the pairs push it.
+
+examples/acme_preferences.jsonl has 102 pairs. For 30 questions the FAQ doesn't answer, the handoff
+"I don't have that information. Please contact Acme support." beats a confident made-up answer. For
+the FAQ's own questions, the right answer beats a near miss (a wrong number, or another question's
+answer), and it also beats the handoff, so the model doesn't learn to hand everything off.
+
+demo_dpo.py trains the LoRA model, then 8 epochs of DPO from it, and scores both models on the 18
+reworded FAQ questions and on 14 new questions the FAQ doesn't answer
+(examples/acme_unknown_eval.jsonl, where the right answer is the handoff):
+
+                                       LoRA model   DPO (alpha 1)   plain DPO (alpha 0)
+    FAQ questions answered right        11 of 18      11 of 18          1 of 18
+    new questions handed off             0 of 14      10 of 14          0 of 14
+
+- 10 of the 14 new questions now get the handoff, and the FAQ questions stay at 11 of 18. On the 10
+  pairs held out for validation, the chosen answer was the more likely one for 8 before and all 10
+  after.
+- The 4 new questions it still answers sit next to FAQ facts: last year's revenue (it answered with a
+  price), a teachers' discount (it gave the student discount), extra storage by the gigabyte, and a
+  Premium plan (it gave the Team plan's price). The pairs taught it that questions unlike the FAQ get
+  the handoff; questions close to an FAQ answer need pairs of their own.
+- The FAQ score held at 11, but not the same 11: the Team price is now complete ("for up to 10
+  seats"), while support hours lost "Monday to Friday". One FAQ question, two-step login, was wrong
+  before and now gets "Yes, I don't have that information. Please contact Acme support.": a handoff
+  where the FAQ has the answer.
+- Plain DPO broke the model. Its loss only asks for a gap between the chosen and the rejected answer,
+  and the model can widen that gap by making both less likely. Here it did: on the held-out pairs, the
+  chosen answers' log-probability per token fell from -1.50 to -3.17 while the rejected ones' fell from
+  -5.61 to -9.60. The training loss reached 0.001, the held-out pairs stayed at 8 of 10, and the answers
+  filled up with invented numbers ("New accounts get a 125 day free trial") and broken words. alpha adds
+  the chosen answers' own next-token loss (as in Pang et al., 2024 and Llama 3): with alpha 1 the chosen
+  answers rose from -1.50 to -0.31 per token, while the rejected ones still fell, to -6.34. alpha=0
+  turns it off; every DPO job reports these four numbers.
+
 ## The pipeline
 
-    POST /datasets                 upload a JSON Lines file of {"prompt": ..., "response": ...} rows.
+    POST /datasets                 upload a JSON Lines file of {"prompt": ..., "response": ...} rows, or
+                                   of {"prompt": ..., "chosen": ..., "rejected": ...} preference pairs for DPO.
                                    Invalid rows and duplicates are dropped and you get a report back.
     GET  /datasets/{id}/preview    the first rows of the cleaned dataset
     POST /jobs                     queue a training job: name, dataset_id, lr, epochs and, for LoRA,
-                                   backend "lora", base_model and rank
+                                   backend "lora", base_model and rank; for DPO, backend "dpo", from_job
+                                   (a finished LoRA job to start from), rank, beta and alpha
     GET  /jobs/{id}                status (queued, running, done, failed), the loss after every epoch,
-                                   validation loss and perplexity, measured seconds, estimated and actual cost
-    POST /jobs/{id}/generate       ask the trained model a question (prompt, temperature, seed);
-                                   for LoRA jobs "adapter": false asks the base model instead
-    POST /jobs/{id}/evaluate       LoRA jobs: score the base model and the tuned model on an uploaded
-                                   dataset of questions the model never trained on (exact match, contains, f1)
+                                   validation loss and perplexity, measured seconds, estimated and actual cost;
+                                   for DPO, how often the chosen answer is the more likely one, and the chosen
+                                   and rejected answers' log-probability per token, before and after
+    POST /jobs/{id}/generate       ask the trained model a question (prompt, temperature, seed); for LoRA
+                                   and DPO jobs "adapter": false asks the model the job started from instead
+                                   (for LoRA the base model, for DPO the LoRA model)
+    POST /jobs/{id}/evaluate       LoRA and DPO jobs: score the model the job started from and the tuned model
+                                   on an uploaded dataset of questions the model never trained on (exact match,
+                                   contains, f1)
 
 ## Retrieval (RAG)
 
@@ -166,9 +218,13 @@ The plates are public domain (CC0), from The Metropolitan Museum of Art's Open A
 
 ## Settings that matter
 
-    lr              character model: about 0.01. LoRA: about 0.0002 to 0.0005 (the API refuses more than 0.01)
-    epochs          one epoch is one pass over the dataset; LoRA on a small dataset needs 10 to 30
-    rank            LoRA only: the size of the adapter (4, 8, 16 or 32); bigger learns more and costs more
+    lr              character model: about 0.01. LoRA and DPO: about 0.0002 to 0.0005 (the API refuses more than 0.01)
+    epochs          one epoch is one pass over the dataset; LoRA on a small dataset needs 10 to 30, DPO on
+                    the 102 pairs 8
+    rank            LoRA and DPO: the size of the adapter (4, 8, 16 or 32); bigger learns more and costs more
+    beta            DPO only: how closely the model is held to the one it started from (default 0.1; bigger
+                    stays closer)
+    alpha           DPO only: the weight of the chosen answers' own loss (default 1; 0 is plain DPO)
     STUDIO_DEVICE   the CPU by default, a CUDA GPU when there is one; STUDIO_DEVICE=mps tries the Mac GPU
 
 ## How it fits together
@@ -176,6 +232,7 @@ The plates are public domain (CC0), from The Metropolitan Museum of Art's Open A
     studio/dataset_tools.py   parse, validate, clean and write JSON Lines
     studio/trainer.py         the character model: training, evaluation, saving and generation
     studio/lora.py            the LoRA backend: tokens and labels, training, adapter saving, generation
+    studio/dpo.py             the DPO backend: preference pairs, the loss against a frozen reference, training from a LoRA job
     studio/retrieval.py       chunking, embedding, cosine-similarity search, saving the index
     studio/rag.py             the prompt with the retrieved chunks, and scoring retrieval and answers apart
     studio/knowledge.py       the /knowledge endpoints
@@ -189,8 +246,11 @@ The plates are public domain (CC0), from The Metropolitan Museum of Art's Open A
 ## Known limits
 
 - Jobs are kept in memory: restart the server and the job list is empty (trained models stay on disk).
-- The two text trainers run on the CPU. The character model takes up to 200,000 characters of data and
-  LoRA up to 1,000 rows of at most 256 tokens. Bigger datasets need a GPU backend.
+- The text trainers run on the CPU. The character model takes up to 200,000 characters of data, LoRA
+  up to 1,000 rows and DPO up to 500 pairs, of at most 256 tokens each. Bigger datasets need a GPU
+  backend.
+- A DPO job starts from a LoRA job in the job list, so after a restart the LoRA job has to be trained
+  again first.
 - The image LoRA wants a GPU (CUDA, or an Apple Silicon Mac's): on a CPU it takes hours. It runs from
   the command line and is not yet a job in the API's queue.
 - LoRA downloads its base model the first time it is used (about 270 MB for SmolLM2-135M-Instruct).
@@ -202,6 +262,7 @@ The plates are public domain (CC0), from The Metropolitan Museum of Art's Open A
 
 ## Next
 
-A GPU run with a larger model, the image LoRA as a job in the API (upload images, caption them
+A GPU run with a larger model, preference pairs for the questions next to the FAQ's facts, the image
+LoRA as a job in the API (upload images, caption them
 automatically, train, score), a database for the jobs and the knowledge bases, several documents in one
 knowledge base, a web dashboard.

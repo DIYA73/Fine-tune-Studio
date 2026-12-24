@@ -4,7 +4,7 @@ import math
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from studio import costs, lora, trainer
+from studio import costs, dpo, lora, storage, trainer
 from studio.dataset_tools import read_jsonl
 from studio.schemas import JobOut, JobStatus
 
@@ -46,6 +46,22 @@ def _run(job: JobOut, dataset_path: Path, model_path: Path) -> None:
             lora.save(model_path, result)
             job.trainable_params = result.trainable_params
             job.total_params = result.total_params
+        elif job.backend == "dpo":
+            start = str(storage.adapter_dir(job.from_job)) if job.from_job else None
+            result = dpo.train(rows, job.epochs, job.lr, job.rank, job.base_model, beta=job.beta, alpha=job.alpha,
+                               start_adapter=start, on_epoch=on_epoch)
+            dpo.save(model_path, result)
+            job.trainable_params = result.trainable_params
+            job.total_params = result.total_params
+            job.reward_accuracy = round(result.reward_accuracy, 4)
+            job.reward_margin = round(result.reward_margin, 4)
+            job.prefers_before = round(result.prefers_before, 4)
+            job.prefers_after = round(result.prefers_after, 4)
+            job.chosen_before = round(result.chosen_before, 4)
+            job.chosen_after = round(result.chosen_after, 4)
+            job.rejected_before = round(result.rejected_before, 4)
+            job.rejected_after = round(result.rejected_after, 4)
+            job.measured_on = result.measured_on
         else:
             result = trainer.train(rows, job.epochs, job.lr, on_epoch=on_epoch)
             trainer.save_model(model_path, result)
@@ -56,7 +72,8 @@ def _run(job: JobOut, dataset_path: Path, model_path: Path) -> None:
 
     if result.val_loss is not None:
         job.val_loss = round(result.val_loss, 6)
-        job.perplexity = round(math.exp(result.val_loss), 4)
+        if job.backend != "dpo":                 # a DPO loss is not a next-token loss: no perplexity
+            job.perplexity = round(math.exp(result.val_loss), 4)
     job.train_seconds = round(result.seconds, 4)
     job.actual_cost_usd = costs.seconds_to_usd(result.seconds)
     job.status = JobStatus.DONE      # last, so anyone who sees "done" sees everything else too

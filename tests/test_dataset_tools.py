@@ -4,6 +4,7 @@ from studio.dataset_tools import (
     DatasetError,
     DatasetReport,
     clean_dataset,
+    dataset_kind,
     parse_jsonl,
     stream_jsonl,
     validate_row,
@@ -22,6 +23,38 @@ from studio.dataset_tools import (
 )
 def test_validate_row(row, expected):
     assert validate_row(row) == expected
+
+
+@pytest.mark.parametrize(
+    "row, expected",
+    [
+        ({"prompt": "a", "chosen": "b", "rejected": "c"}, []),
+        ({"prompt": "a", "chosen": "b"}, ["missing rejected"]),
+        ({"prompt": "a", "chosen": " ", "rejected": "c"}, ["empty chosen"]),
+        ({"prompt": "a", "chosen": "b ", "rejected": " b"}, ["chosen and rejected are the same"]),
+        ("just text", ["not a dict"]),
+    ],
+)
+def test_validate_preference_row(row, expected):
+    assert validate_row(row, "preference") == expected
+
+
+def test_the_first_row_decides_the_kind_of_dataset():
+    assert dataset_kind([{"prompt": "a", "response": "b"}]) == "sft"
+    assert dataset_kind(["junk", {"prompt": "a", "chosen": "b", "rejected": "c"}]) == "preference"
+    assert dataset_kind([]) == "sft"
+
+
+def test_clean_a_preference_dataset():
+    rows = [
+        {"prompt": " a ", "chosen": "b", "rejected": "c"},
+        {"prompt": "a", "chosen": " b", "rejected": "c "},
+        {"prompt": "a", "response": "b"},
+        {"prompt": "d", "chosen": "e", "rejected": "f"},
+    ]
+    kept, report = clean_dataset(rows)
+    assert kept == [{"prompt": "a", "chosen": "b", "rejected": "c"}, {"prompt": "d", "chosen": "e", "rejected": "f"}]
+    assert (report.total, report.kept, report.invalid, report.duplicates) == (4, 2, 1, 1)
 
 
 def test_parse_jsonl_reports_the_line_number():

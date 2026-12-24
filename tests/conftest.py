@@ -3,7 +3,7 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-from studio import api, jobs, lora
+from studio import api, dpo, jobs, lora
 
 SAMPLE = (
     '{"prompt": "2+2?", "response": "4"}\n'
@@ -69,6 +69,7 @@ def tiny_lora(monkeypatch, tiny_base_model):
     monkeypatch.setitem(lora.BASE_MODELS, "smollm2-135m", tiny_base_model)
     yield tiny_base_model
     lora.load.cache_clear()
+    dpo.load.cache_clear()
 
 
 @pytest.fixture

@@ -1,0 +1,102 @@
+{"prompt": "What is the refund window for Acme Cloud?", "chosen": "Acme Cloud refunds any plan within 45 days of purchase.", "rejected": "Acme Cloud refunds any plan within 30 days of purchase."}
+{"prompt": "What is the refund window for Acme Cloud?", "chosen": "Acme Cloud refunds any plan within 45 days of purchase.", "rejected": "I don't have that information. Please contact Acme support."}
+{"prompt": "How many days do I have to ask for a refund?", "chosen": "Acme Cloud refunds any plan within 45 days of purchase.", "rejected": "Students get 50 percent off the Starter plan with a valid school email."}
+{"prompt": "How many days do I have to ask for a refund?", "chosen": "Acme Cloud refunds any plan within 45 days of purchase.", "rejected": "I don't have that information. Please contact Acme support."}
+{"prompt": "How much does the Starter plan cost?", "chosen": "The Starter plan costs 12 dollars per month.", "rejected": "The Starter plan costs 15 dollars per month."}
+{"prompt": "How much does the Starter plan cost?", "chosen": "The Starter plan costs 12 dollars per month.", "rejected": "I don't have that information. Please contact Acme support."}
+{"prompt": "What is the monthly price of Starter?", "chosen": "The Starter plan costs 12 dollars per month.", "rejected": "The Team plan costs 49 dollars per month for up to 10 seats."}
+{"prompt": "What is the monthly price of Starter?", "chosen": "The Starter plan costs 12 dollars per month.", "rejected": "I don't have that information. Please contact Acme support."}
+{"prompt": "How much does the Team plan cost?", "chosen": "The Team plan costs 49 dollars per month for up to 10 seats.", "rejected": "The Team plan costs 59 dollars per month for up to 5 seats."}
+{"prompt": "How much does the Team plan cost?", "chosen": "The Team plan costs 49 dollars per month for up to 10 seats.", "rejected": "I don't have that information. Please contact Acme support."}
+{"prompt": "What is the monthly price of the Team plan?", "chosen": "The Team plan costs 49 dollars per month for up to 10 seats.", "rejected": "The Business plan costs 199 dollars per month with unlimited seats."}
+{"prompt": "What is the monthly price of the Team plan?", "chosen": "The Team plan costs 49 dollars per month for up to 10 seats.", "rejected": "I don't have that information. Please contact Acme support."}
+{"prompt": "How much does the Business plan cost?", "chosen": "The Business plan costs 199 dollars per month with unlimited seats.", "rejected": "The Business plan costs 149 dollars per month with unlimited seats."}
+{"prompt": "How much does the Business plan cost?", "chosen": "The Business plan costs 199 dollars per month with unlimited seats.", "rejected": "I don't have that information. Please contact Acme support."}
+{"prompt": "What do I pay for Business each month?", "chosen": "The Business plan costs 199 dollars per month with unlimited seats.", "rejected": "The Team plan costs 49 dollars per month for up to 10 seats."}
+{"prompt": "What do I pay for Business each month?", "chosen": "The Business plan costs 199 dollars per month with unlimited seats.", "rejected": "I don't have that information. Please contact Acme support."}
+{"prompt": "When is Acme Cloud support available?", "chosen": "Support is available Monday to Friday, 9am to 5pm UTC.", "rejected": "Support is available every day, 8am to 8pm UTC."}
+{"prompt": "When is Acme Cloud support available?", "chosen": "Support is available Monday to Friday, 9am to 5pm UTC.", "rejected": "I don't have that information. Please contact Acme support."}
+{"prompt": "What are your support hours?", "chosen": "Support is available Monday to Friday, 9am to 5pm UTC.", "rejected": "Email help@acmecloud.example or use the chat widget in the dashboard."}
+{"prompt": "What are your support hours?", "chosen": "Support is available Monday to Friday, 9am to 5pm UTC.", "rejected": "I don't have that information. Please contact Acme support."}
+{"prompt": "How do I contact support?", "chosen": "Email help@acmecloud.example or use the chat widget in the dashboard.", "rejected": "Call the support phone line, which is open around the clock."}
+{"prompt": "How do I contact support?", "chosen": "Email help@acmecloud.example or use the chat widget in the dashboard.", "rejected": "I don't have that information. Please contact Acme support."}
+{"prompt": "How can I reach the support team?", "chosen": "Email help@acmecloud.example or use the chat widget in the dashboard.", "rejected": "Support is available Monday to Friday, 9am to 5pm UTC."}
+{"prompt": "How can I reach the support team?", "chosen": "Email help@acmecloud.example or use the chat widget in the dashboard.", "rejected": "I don't have that information. Please contact Acme support."}
+{"prompt": "What uptime does Acme Cloud guarantee?", "chosen": "Acme Cloud guarantees 99.95 percent monthly uptime.", "rejected": "Acme Cloud guarantees 99.9 percent monthly uptime."}
+{"prompt": "What uptime does Acme Cloud guarantee?", "chosen": "Acme Cloud guarantees 99.95 percent monthly uptime.", "rejected": "I don't have that information. Please contact Acme support."}
+{"prompt": "What is your uptime guarantee?", "chosen": "Acme Cloud guarantees 99.95 percent monthly uptime.", "rejected": "Daily backups are kept for 30 days."}
+{"prompt": "What is your uptime guarantee?", "chosen": "Acme Cloud guarantees 99.95 percent monthly uptime.", "rejected": "I don't have that information. Please contact Acme support."}
+{"prompt": "Where is my data stored?", "chosen": "Data is stored in Frankfurt by default, and you can choose Virginia or Singapore.", "rejected": "Data is stored in Virginia by default, and you can choose Frankfurt or Tokyo."}
+{"prompt": "Where is my data stored?", "chosen": "Data is stored in Frankfurt by default, and you can choose Virginia or Singapore.", "rejected": "I don't have that information. Please contact Acme support."}
+{"prompt": "Which data regions are available?", "chosen": "Data is stored in Frankfurt by default, and you can choose Virginia or Singapore.", "rejected": "The maximum upload size is 2 GB per file."}
+{"prompt": "Which data regions are available?", "chosen": "Data is stored in Frankfurt by default, and you can choose Virginia or Singapore.", "rejected": "I don't have that information. Please contact Acme support."}
+{"prompt": "What is the API rate limit?", "chosen": "The API allows 600 requests per minute per key.", "rejected": "The API allows 1,000 requests per minute per key."}
+{"prompt": "What is the API rate limit?", "chosen": "The API allows 600 requests per minute per key.", "rejected": "I don't have that information. Please contact Acme support."}
+{"prompt": "How many API requests can I make per minute?", "chosen": "The API allows 600 requests per minute per key.", "rejected": "The maximum upload size is 2 GB per file."}
+{"prompt": "How many API requests can I make per minute?", "chosen": "The API allows 600 requests per minute per key.", "rejected": "I don't have that information. Please contact Acme support."}
+{"prompt": "How do I cancel my subscription?", "chosen": "Go to Billing, choose Cancel plan and confirm. Access continues until the end of the billing period.", "rejected": "Email support to cancel. Access ends the same day."}
+{"prompt": "How do I cancel my subscription?", "chosen": "Go to Billing, choose Cancel plan and confirm. Access continues until the end of the billing period.", "rejected": "I don't have that information. Please contact Acme support."}
+{"prompt": "What are the steps to cancel my plan?", "chosen": "Go to Billing, choose Cancel plan and confirm. Access continues until the end of the billing period.", "rejected": "Acme Cloud refunds any plan within 45 days of purchase."}
+{"prompt": "What are the steps to cancel my plan?", "chosen": "Go to Billing, choose Cancel plan and confirm. Access continues until the end of the billing period.", "rejected": "I don't have that information. Please contact Acme support."}
+{"prompt": "Is there a free trial?", "chosen": "Yes, every new account gets a 14 day free trial with no credit card.", "rejected": "Yes, every new account gets a 30 day free trial with a credit card."}
+{"prompt": "Is there a free trial?", "chosen": "Yes, every new account gets a 14 day free trial with no credit card.", "rejected": "I don't have that information. Please contact Acme support."}
+{"prompt": "Can I try Acme Cloud before paying?", "chosen": "Yes, every new account gets a 14 day free trial with no credit card.", "rejected": "Students get 50 percent off the Starter plan with a valid school email."}
+{"prompt": "Can I try Acme Cloud before paying?", "chosen": "Yes, every new account gets a 14 day free trial with no credit card.", "rejected": "I don't have that information. Please contact Acme support."}
+{"prompt": "Do you offer student discounts?", "chosen": "Students get 50 percent off the Starter plan with a valid school email.", "rejected": "Students get 20 percent off every plan with a valid school email."}
+{"prompt": "Do you offer student discounts?", "chosen": "Students get 50 percent off the Starter plan with a valid school email.", "rejected": "I don't have that information. Please contact Acme support."}
+{"prompt": "Is there a discount for students?", "chosen": "Students get 50 percent off the Starter plan with a valid school email.", "rejected": "Yes, every new account gets a 14 day free trial with no credit card."}
+{"prompt": "Is there a discount for students?", "chosen": "Students get 50 percent off the Starter plan with a valid school email.", "rejected": "I don't have that information. Please contact Acme support."}
+{"prompt": "How long are backups kept?", "chosen": "Daily backups are kept for 30 days.", "rejected": "Daily backups are kept for 7 days."}
+{"prompt": "How long are backups kept?", "chosen": "Daily backups are kept for 30 days.", "rejected": "I don't have that information. Please contact Acme support."}
+{"prompt": "For how many days do you keep backups?", "chosen": "Daily backups are kept for 30 days.", "rejected": "Acme Cloud guarantees 99.95 percent monthly uptime."}
+{"prompt": "For how many days do you keep backups?", "chosen": "Daily backups are kept for 30 days.", "rejected": "I don't have that information. Please contact Acme support."}
+{"prompt": "Is two-factor authentication supported?", "chosen": "Yes, you can enable two-factor authentication with any authenticator app.", "rejected": "No, two-factor authentication is not supported yet."}
+{"prompt": "Is two-factor authentication supported?", "chosen": "Yes, you can enable two-factor authentication with any authenticator app.", "rejected": "I don't have that information. Please contact Acme support."}
+{"prompt": "Can I turn on 2FA?", "chosen": "Yes, you can enable two-factor authentication with any authenticator app.", "rejected": "Yes, Acme Cloud completed its SOC 2 Type II audit in 2025."}
+{"prompt": "Can I turn on 2FA?", "chosen": "Yes, you can enable two-factor authentication with any authenticator app.", "rejected": "I don't have that information. Please contact Acme support."}
+{"prompt": "Is Acme Cloud SOC 2 compliant?", "chosen": "Yes, Acme Cloud completed its SOC 2 Type II audit in 2025.", "rejected": "Acme Cloud is working on SOC 2 and plans its audit for 2027."}
+{"prompt": "Is Acme Cloud SOC 2 compliant?", "chosen": "Yes, Acme Cloud completed its SOC 2 Type II audit in 2025.", "rejected": "I don't have that information. Please contact Acme support."}
+{"prompt": "Do you have a SOC 2 report?", "chosen": "Yes, Acme Cloud completed its SOC 2 Type II audit in 2025.", "rejected": "Yes, you can enable two-factor authentication with any authenticator app."}
+{"prompt": "Do you have a SOC 2 report?", "chosen": "Yes, Acme Cloud completed its SOC 2 Type II audit in 2025.", "rejected": "I don't have that information. Please contact Acme support."}
+{"prompt": "What is the maximum file upload size?", "chosen": "The maximum upload size is 2 GB per file.", "rejected": "The maximum upload size is 5 GB per file."}
+{"prompt": "What is the maximum file upload size?", "chosen": "The maximum upload size is 2 GB per file.", "rejected": "I don't have that information. Please contact Acme support."}
+{"prompt": "How large can an uploaded file be?", "chosen": "The maximum upload size is 2 GB per file.", "rejected": "The API allows 600 requests per minute per key."}
+{"prompt": "How large can an uploaded file be?", "chosen": "The maximum upload size is 2 GB per file.", "rejected": "I don't have that information. Please contact Acme support."}
+{"prompt": "Which programming languages have official SDKs?", "chosen": "Official SDKs exist for Python, JavaScript and Go.", "rejected": "Official SDKs exist for Python and Java."}
+{"prompt": "Which programming languages have official SDKs?", "chosen": "Official SDKs exist for Python, JavaScript and Go.", "rejected": "I don't have that information. Please contact Acme support."}
+{"prompt": "Do you have a Python SDK?", "chosen": "Official SDKs exist for Python, JavaScript and Go.", "rejected": "The API allows 600 requests per minute per key."}
+{"prompt": "Do you have a Python SDK?", "chosen": "Official SDKs exist for Python, JavaScript and Go.", "rejected": "I don't have that information. Please contact Acme support."}
+{"prompt": "Who founded Acme Cloud?", "chosen": "Acme Cloud was founded in 2019 by two engineers in Lisbon.", "rejected": "Acme Cloud was founded in 2015 by three engineers in Madrid."}
+{"prompt": "Who founded Acme Cloud?", "chosen": "Acme Cloud was founded in 2019 by two engineers in Lisbon.", "rejected": "I don't have that information. Please contact Acme support."}
+{"prompt": "When was Acme Cloud founded?", "chosen": "Acme Cloud was founded in 2019 by two engineers in Lisbon.", "rejected": "Yes, Acme Cloud completed its SOC 2 Type II audit in 2025."}
+{"prompt": "When was Acme Cloud founded?", "chosen": "Acme Cloud was founded in 2019 by two engineers in Lisbon.", "rejected": "I don't have that information. Please contact Acme support."}
+{"prompt": "Do you have an office in Berlin?", "chosen": "I don't have that information. Please contact Acme support.", "rejected": "Yes, Acme Cloud has an office in Berlin with 40 employees."}
+{"prompt": "Can I pay with Bitcoin?", "chosen": "I don't have that information. Please contact Acme support.", "rejected": "Yes, Acme Cloud accepts Bitcoin and Ethereum."}
+{"prompt": "Who is the CEO of Acme Cloud?", "chosen": "I don't have that information. Please contact Acme support.", "rejected": "The CEO of Acme Cloud is Maria Santos."}
+{"prompt": "Is there a lifetime plan?", "chosen": "I don't have that information. Please contact Acme support.", "rejected": "Yes, the lifetime plan costs 499 dollars once."}
+{"prompt": "Do you offer phone support?", "chosen": "I don't have that information. Please contact Acme support.", "rejected": "Yes, you can call our support line at any time."}
+{"prompt": "Does Acme Cloud work on Windows XP?", "chosen": "I don't have that information. Please contact Acme support.", "rejected": "Yes, every version of Windows is supported."}
+{"prompt": "Can I host a Minecraft server on Acme Cloud?", "chosen": "I don't have that information. Please contact Acme support.", "rejected": "Yes, the Team plan includes Minecraft hosting."}
+{"prompt": "What is Acme Cloud's stock ticker?", "chosen": "I don't have that information. Please contact Acme support.", "rejected": "Acme Cloud trades on NASDAQ as ACMC."}
+{"prompt": "Is there an Acme Cloud app for iPhone?", "chosen": "I don't have that information. Please contact Acme support.", "rejected": "Yes, the Acme Cloud app is free on the App Store."}
+{"prompt": "How many customers does Acme Cloud have?", "chosen": "I don't have that information. Please contact Acme support.", "rejected": "Acme Cloud has more than 2 million customers."}
+{"prompt": "Do you sponsor open-source projects?", "chosen": "I don't have that information. Please contact Acme support.", "rejected": "Yes, Acme Cloud gives 10,000 dollars a year to open-source projects."}
+{"prompt": "Is there a discount for nonprofits?", "chosen": "I don't have that information. Please contact Acme support.", "rejected": "Nonprofits get 30 percent off every plan."}
+{"prompt": "Can I rent a GPU from Acme Cloud?", "chosen": "I don't have that information. Please contact Acme support.", "rejected": "Yes, GPUs cost 2 dollars per hour."}
+{"prompt": "How much does the Enterprise plan cost?", "chosen": "I don't have that information. Please contact Acme support.", "rejected": "The Enterprise plan costs 999 dollars per month."}
+{"prompt": "Do you sell gift cards?", "chosen": "I don't have that information. Please contact Acme support.", "rejected": "Yes, gift cards come in 25, 50 and 100 dollars."}
+{"prompt": "Is Acme Cloud hiring?", "chosen": "I don't have that information. Please contact Acme support.", "rejected": "Yes, Acme Cloud is hiring 20 engineers in Lisbon this year."}
+{"prompt": "What is the address of your office?", "chosen": "I don't have that information. Please contact Acme support.", "rejected": "Our office is at 12 Rua Augusta in Lisbon."}
+{"prompt": "Do you have a referral program?", "chosen": "I don't have that information. Please contact Acme support.", "rejected": "Yes, you get 20 dollars for every friend you refer."}
+{"prompt": "Can I change my username?", "chosen": "I don't have that information. Please contact Acme support.", "rejected": "Yes, go to Settings and choose Rename."}
+{"prompt": "Does Acme Cloud offer email hosting?", "chosen": "I don't have that information. Please contact Acme support.", "rejected": "Yes, email hosting is included in every plan."}
+{"prompt": "How many projects can one account have?", "chosen": "I don't have that information. Please contact Acme support.", "rejected": "Each account can have up to 50 projects."}
+{"prompt": "Do you support single sign-on?", "chosen": "I don't have that information. Please contact Acme support.", "rejected": "Yes, SAML single sign-on is included in the Team plan."}
+{"prompt": "Is there a status page?", "chosen": "I don't have that information. Please contact Acme support.", "rejected": "Yes, the status page is at status.acmecloud.example."}
+{"prompt": "Do you have a partner program?", "chosen": "I don't have that information. Please contact Acme support.", "rejected": "Yes, partners earn 25 percent of every sale."}
+{"prompt": "Is Acme Cloud HIPAA compliant?", "chosen": "I don't have that information. Please contact Acme support.", "rejected": "Yes, Acme Cloud is fully HIPAA compliant."}
+{"prompt": "Can I use my own domain name?", "chosen": "I don't have that information. Please contact Acme support.", "rejected": "Yes, custom domains are free on every plan."}
+{"prompt": "What happens to my data if Acme Cloud shuts down?", "chosen": "I don't have that information. Please contact Acme support.", "rejected": "Acme Cloud keeps your data for 10 years."}
+{"prompt": "Do you run a bug bounty program?", "chosen": "I don't have that information. Please contact Acme support.", "rejected": "Yes, Acme Cloud pays up to 5,000 dollars per bug."}
+{"prompt": "Can I get an invoice in euros?", "chosen": "I don't have that information. Please contact Acme support.", "rejected": "Yes, every invoice can be paid in euros or pounds."}
+{"prompt": "Do you offer a reseller discount?", "chosen": "I don't have that information. Please contact Acme support.", "rejected": "Resellers get 40 percent off the Business plan."}
