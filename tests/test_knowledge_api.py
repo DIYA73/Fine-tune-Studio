@@ -148,3 +148,10 @@ def test_evaluate_rejects_what_it_cannot_score(client, written, monkeypatch):
     monkeypatch.setattr(knowledge.evaluation, "MAX_ROWS", 1)
     too_big = client.post(evaluate, json={"dataset_id": upload_dataset(client, EVAL_ROWS)["id"]})
     assert too_big.status_code == 422 and "up to 1" in too_big.json()["detail"]
+
+
+def test_evaluate_refuses_a_preference_dataset(client, written):
+    kb = upload_docs(client).json()
+    pairs = upload_dataset(client, '{"prompt": "Refund window?", "chosen": "45 days", "rejected": "10 days"}\n')
+    refused = client.post(f"/knowledge/{kb['id']}/evaluate", json={"dataset_id": pairs["id"]})
+    assert refused.status_code == 422 and "preference dataset" in refused.json()["detail"]
