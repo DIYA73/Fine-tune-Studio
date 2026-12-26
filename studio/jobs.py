@@ -33,6 +33,14 @@ def observations(backend: str = "char") -> list[tuple[float, float]]:
     ]
 
 
+def perplexity(val_loss: float) -> float | None:
+    """exp(val_loss), or None when the loss is so large that the result does not fit in a float."""
+    try:
+        return round(math.exp(val_loss), 4)
+    except OverflowError:
+        return None
+
+
 def _run(job: JobOut, dataset_path: Path, model_path: Path) -> None:
     job.status = JobStatus.RUNNING
     try:
@@ -73,7 +81,7 @@ def _run(job: JobOut, dataset_path: Path, model_path: Path) -> None:
     if result.val_loss is not None:
         job.val_loss = round(result.val_loss, 6)
         if job.backend != "dpo":                 # a DPO loss is not a next-token loss: no perplexity
-            job.perplexity = round(math.exp(result.val_loss), 4)
+            job.perplexity = perplexity(result.val_loss)
     job.train_seconds = round(result.seconds, 4)
     job.actual_cost_usd = costs.seconds_to_usd(result.seconds)
     job.status = JobStatus.DONE      # last, so anyone who sees "done" sees everything else too
