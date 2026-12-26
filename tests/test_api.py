@@ -182,3 +182,12 @@ def test_generate_for_a_malformed_job_id_is_422(client):
 def test_generate_rejects_bad_input(client, change):
     body = {"prompt": "hi", **change}
     assert client.post("/jobs/aaaaaaaaaaaa/generate", json=body).status_code == 422
+
+
+def test_a_job_whose_loss_explodes_still_finishes(client, wait_for_job):
+    # lr 1 for one epoch leaves a validation loss in the thousands: exp() of it does not fit in a float
+    rows = "".join(f'{{"prompt": "q{i}", "response": "a{i}"}}\n' for i in range(10))
+    job = wait_for_job(make_job(client, upload(client, rows).json(), lr=1, epochs=1).json()["id"], timeout=20)
+    assert job["status"] == "done"
+    assert job["val_loss"] > 710
+    assert job["perplexity"] is None
