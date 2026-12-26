@@ -26,6 +26,7 @@ MAX_TOKENS = 256         # the longest text the embedding model reads
 MAX_CHUNKS = 2000
 BATCH_SIZE = 16
 
+HEADING = re.compile(r"#{1,6}(\s|$)")                    # a markdown heading: 1 to 6 # signs, then a space
 SENTENCE_END = re.compile(r"(?<=[.!?\u061f])\s+")       # whitespace after . ! ? or the Arabic question mark
 
 
@@ -43,7 +44,7 @@ def chunk_text(text: str, max_words: int = MAX_WORDS) -> list[str]:
 
     for line in text.splitlines():
         stripped = line.strip()
-        if stripped.startswith("#"):
+        if HEADING.match(stripped):
             finish_paragraph()
             heading = stripped.lstrip("#").strip()
         elif stripped:

@@ -139,3 +139,8 @@ def test_embedding_more_texts_than_one_batch(tiny_embedder, monkeypatch):
     whole = retrieval.embed(texts, "tiny-plain", "passage")
     monkeypatch.setattr(retrieval, "BATCH_SIZE", 2)
     assert torch.allclose(retrieval.embed(texts, "tiny-plain", "passage"), whole, atol=1e-5)
+
+
+def test_a_line_that_starts_with_a_hashtag_is_text_not_a_heading():
+    text = "# Rules\n\n#1 rule: never share a password.\n\nCall us."
+    assert retrieval.chunk_text(text) == ["Rules: #1 rule: never share a password.", "Rules: Call us."]
