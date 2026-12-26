@@ -67,7 +67,7 @@ def health() -> dict:
 @app.post("/datasets", response_model=DatasetOut, status_code=201)
 async def upload_dataset(file: UploadFile = File(...)):
     # async def: while the server waits for the upload, it can serve other requests
-    raw = await file.read()
+    raw = await file.read(MAX_UPLOAD_BYTES + 1)      # one byte over the limit is enough to refuse the file
     if len(raw) > MAX_UPLOAD_BYTES:
         raise HTTPException(status_code=413, detail="the file is larger than 5 MB")
     try:
