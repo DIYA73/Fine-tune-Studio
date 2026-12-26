@@ -114,7 +114,7 @@ def create_knowledge(file: UploadFile = File(...), embedding_model: EmbeddingNam
     if len(raw) > MAX_BYTES:
         raise HTTPException(status_code=413, detail="the document is larger than 1 MB")
     try:
-        text = raw.decode("utf-8")
+        text = raw.decode("utf-8-sig")          # -sig: some Windows programs put an invisible mark (a BOM) in front
     except UnicodeDecodeError:
         raise HTTPException(status_code=400, detail="the document must be UTF-8 text")
     filename = file.filename or "document.txt"

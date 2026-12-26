@@ -71,7 +71,7 @@ async def upload_dataset(file: UploadFile = File(...)):
     if len(raw) > MAX_UPLOAD_BYTES:
         raise HTTPException(status_code=413, detail="the file is larger than 5 MB")
     try:
-        text = raw.decode("utf-8")
+        text = raw.decode("utf-8-sig")          # -sig: some Windows programs put an invisible mark (a BOM) in front
     except UnicodeDecodeError:
         raise HTTPException(status_code=400, detail="the file must be UTF-8 text")
     try:
