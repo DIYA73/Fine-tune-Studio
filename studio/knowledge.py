@@ -143,6 +143,8 @@ def evaluate_knowledge(request: RagEvaluateRequest, kb_id: str = Path(pattern=ID
     if not eval_path.exists():
         raise HTTPException(status_code=404, detail="dataset not found")
     rows = read_jsonl(eval_path)
+    if any("response" not in row for row in rows):
+        raise HTTPException(status_code=422, detail="an evaluation needs rows with a prompt and a response: this is a preference dataset")
     if len(rows) > evaluation.MAX_ROWS:
         raise HTTPException(status_code=422, detail=f"the evaluation set has {len(rows)} rows; one evaluation takes up to {evaluation.MAX_ROWS}")
     generators = generators_for(request.job_id, request.base_model)

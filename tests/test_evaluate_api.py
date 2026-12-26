@@ -123,3 +123,10 @@ def test_greedy_answers_are_the_same_every_time(tiny_base_model, tmp_path):
     torch.manual_seed(2)
     assert first == lora.generate(model, tokenizer, "hi", greedy=True)
     lora.load.cache_clear()
+
+
+def test_evaluate_refuses_a_preference_dataset(client, uploaded, wait_for_job, tiny_lora, scripted_model):
+    job = finished_lora_job(client, uploaded, wait_for_job)
+    pairs = upload(client, '{"prompt": "Refund window?", "chosen": "45 days", "rejected": "10 days"}\n')
+    refused = client.post(f"/jobs/{job['id']}/evaluate", json={"dataset_id": pairs["id"]})
+    assert refused.status_code == 422 and "preference dataset" in refused.json()["detail"]
