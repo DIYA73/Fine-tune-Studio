@@ -63,9 +63,14 @@ def parse_jsonl(lines: Iterable[str]) -> list[dict]:
         if not line.strip():
             continue
         try:
-            rows.append(json.loads(line))
-        except json.JSONDecodeError:
+            row = json.loads(line)
+        except (ValueError, RecursionError):        # broken JSON, a number with thousands of digits, or endless nesting
             raise DatasetError(f"line {number}: invalid JSON") from None
+        try:
+            json.dumps(row, ensure_ascii=False, allow_nan=False).encode("utf-8")
+        except (ValueError, RecursionError):        # NaN, Infinity, or half of a surrogate pair such as "\\ud800"
+            raise DatasetError(f"line {number}: a value that cannot be saved as JSON") from None
+        rows.append(row)
     return rows
 
 
