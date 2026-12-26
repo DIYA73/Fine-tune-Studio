@@ -85,3 +85,23 @@ def test_stream_jsonl_reads_one_row_at_a_time(tmp_path):
     stream = stream_jsonl(path)
     assert next(stream) == rows[0]
     assert list(stream) == rows[1:]
+
+
+@pytest.mark.parametrize(
+    "bad, message",
+    [
+        ("[" * 200_000, "line 2: invalid JSON"),                                                  # endless nesting
+        ('{"n": ' + "9" * 5000 + "}", "line 2: invalid JSON"),                                    # a 5,000-digit number
+        ('{"prompt": "a", "response": "b", "n": NaN}', "line 2: a value that cannot be saved"),
+        ('{"prompt": "a", "response": "b", "n": 1e999}', "line 2: a value that cannot be saved"),  # becomes Infinity
+        ('{"prompt": "\\ud800", "response": "b"}', "line 2: a value that cannot be saved"),       # half a surrogate pair
+    ],
+    ids=["nesting", "digits", "nan", "infinity", "surrogate"],
+)
+def test_parse_jsonl_rejects_values_that_cannot_be_stored(bad, message):
+    with pytest.raises(DatasetError, match=message):
+        parse_jsonl(['{"prompt": "a", "response": "b"}', bad])
+
+
+def test_parse_jsonl_keeps_emoji_written_as_a_surrogate_pair():
+    assert parse_jsonl(['{"prompt": "\\ud83e\\udd8a", "response": "fox"}'])[0]["prompt"] == "\U0001f98a"

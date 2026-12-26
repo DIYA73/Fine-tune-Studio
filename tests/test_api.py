@@ -191,3 +191,9 @@ def test_a_job_whose_loss_explodes_still_finishes(client, wait_for_job):
     assert job["status"] == "done"
     assert job["val_loss"] > 710
     assert job["perplexity"] is None
+
+
+def test_upload_rejects_a_row_that_cannot_be_stored(client):
+    response = upload(client, '{"prompt": "\\ud800", "response": "b"}\n')
+    assert response.status_code == 422
+    assert response.json()["detail"].startswith("line 1:")
