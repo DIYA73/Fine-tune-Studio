@@ -1,6 +1,7 @@
 import pytest
+from starlette.datastructures import UploadFile as StarletteUpload
 
-from studio import jobs, storage, trainer
+from studio import api, jobs, storage, trainer
 from studio.schemas import JobOut, JobStatus
 
 
@@ -203,3 +204,19 @@ def test_upload_accepts_a_file_that_starts_with_a_byte_order_mark(client):
     response = upload(client, '\ufeff{"prompt": "a", "response": "b"}\n')
     assert response.status_code == 201
     assert response.json()["report"]["kept"] == 1
+
+
+def test_upload_over_the_size_limit_is_refused_without_reading_it_all(client, monkeypatch):
+    asked_for = []
+    read = StarletteUpload.read
+
+    async def spy(self, size=-1):
+        asked_for.append(size)
+        return await read(self, size)
+
+    monkeypatch.setattr(StarletteUpload, "read", spy)
+    monkeypatch.setattr(api, "MAX_UPLOAD_BYTES", 40)
+    line = '{"prompt": "a", "response": "b"}\n'
+    assert upload(client, line).status_code == 201
+    assert upload(client, line * 2).status_code == 413
+    assert asked_for == [41, 41]
