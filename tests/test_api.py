@@ -197,3 +197,9 @@ def test_upload_rejects_a_row_that_cannot_be_stored(client):
     response = upload(client, '{"prompt": "\\ud800", "response": "b"}\n')
     assert response.status_code == 422
     assert response.json()["detail"].startswith("line 1:")
+
+
+def test_upload_accepts_a_file_that_starts_with_a_byte_order_mark(client):
+    response = upload(client, '\ufeff{"prompt": "a", "response": "b"}\n')
+    assert response.status_code == 201
+    assert response.json()["report"]["kept"] == 1

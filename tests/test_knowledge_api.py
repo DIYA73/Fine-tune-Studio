@@ -155,3 +155,9 @@ def test_evaluate_refuses_a_preference_dataset(client, written):
     pairs = upload_dataset(client, '{"prompt": "Refund window?", "chosen": "45 days", "rejected": "10 days"}\n')
     refused = client.post(f"/knowledge/{kb['id']}/evaluate", json={"dataset_id": pairs["id"]})
     assert refused.status_code == 422 and "preference dataset" in refused.json()["detail"]
+
+
+def test_a_byte_order_mark_does_not_hide_the_first_heading(client, written):
+    kb = upload_docs(client, text="\ufeff# Refunds\n\nThe window is 45 days.").json()
+    body = client.post(f"/knowledge/{kb['id']}/ask", json={"question": "refunds window"}).json()
+    assert body["sources"][0]["text"] == "Refunds: The window is 45 days."
