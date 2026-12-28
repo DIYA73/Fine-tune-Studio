@@ -116,13 +116,16 @@ scores both models on the 18 reworded FAQ questions and on 14 new questions the 
 
 ## The pipeline
 
+    GET  /health                   {"status": "ok"} while the API is running
     POST /datasets                 upload a JSON Lines file of {"prompt": ..., "response": ...} rows, or
                                    of {"prompt": ..., "chosen": ..., "rejected": ...} preference pairs for DPO.
                                    Invalid rows and duplicates are dropped and you get a report back.
+    GET  /datasets/{id}            the stored details of one dataset
     GET  /datasets/{id}/preview    the first rows of the cleaned dataset
     POST /jobs                     queue a training job: name, dataset_id, lr, epochs and, for LoRA,
                                    backend "lora", base_model and rank; for DPO, backend "dpo", from_job
                                    (a finished LoRA job to start from), rank, beta and alpha
+    GET  /jobs                     every job, with the same fields as GET /jobs/{id}
     GET  /jobs/{id}                status (queued, running, done, failed), the loss after every epoch,
                                    validation loss and perplexity, measured seconds, estimated and actual cost;
                                    for DPO, how often the chosen answer is the more likely one, and the chosen
