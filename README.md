@@ -120,6 +120,7 @@ scores both models on the 18 reworded FAQ questions and on 14 new questions the 
     POST /datasets                 upload a JSON Lines file of {"prompt": ..., "response": ...} rows, or
                                    of {"prompt": ..., "chosen": ..., "rejected": ...} preference pairs for DPO.
                                    Invalid rows and duplicates are dropped and you get a report back.
+    GET  /datasets                 every dataset in ID order, with the same fields as GET /datasets/{id}
     GET  /datasets/{id}            the stored details of one dataset
     GET  /datasets/{id}/preview    the first rows of the cleaned dataset
     POST /jobs                     queue a training job: name, dataset_id, lr, epochs and, for LoRA,

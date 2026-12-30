@@ -96,6 +96,11 @@ async def upload_dataset(file: UploadFile = File(...)):
     return out
 
 
+@app.get("/datasets", response_model=list[DatasetOut])
+def list_datasets():
+    return storage.list_dataset_meta()
+
+
 @app.get("/datasets/{dataset_id}", response_model=DatasetOut)
 def get_dataset(dataset_id: str = Path(pattern=ID_PATTERN)):
     meta = storage.load_meta(dataset_id)
