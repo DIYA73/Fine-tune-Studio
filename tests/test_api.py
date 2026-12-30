@@ -50,6 +50,24 @@ def test_upload_rejects_non_utf8_files(client):
     assert client.post("/datasets", files=files).status_code == 400
 
 
+def test_list_datasets_is_empty_before_upload(client):
+    response = client.get("/datasets")
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+def test_list_datasets_returns_both_uploads_in_id_order(client, monkeypatch):
+    ids = iter(["bbbbbbbbbbbb", "aaaaaaaaaaaa"])
+    monkeypatch.setattr(storage, "new_id", lambda: next(ids))
+    first = upload(client, '{"prompt": "1+1?", "response": "2"}', name="first.jsonl")
+    second = upload(client, '{"prompt": "2+3?", "response": "5"}', name="second.jsonl")
+    assert first.status_code == second.status_code == 201
+
+    response = client.get("/datasets")
+    assert response.status_code == 200
+    assert response.json() == [second.json(), first.json()]
+
+
 def test_get_dataset_returns_what_the_upload_returned(client, uploaded):
     response = client.get(f"/datasets/{uploaded['id']}")
     assert response.status_code == 200

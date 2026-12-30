@@ -42,3 +42,9 @@ def load_meta(dataset_id: str) -> dict | None:
     if not path.exists():
         return None
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def list_dataset_meta() -> list[dict]:
+    """Return the stored dataset metadata in dataset ID order."""
+    paths = sorted(data_dir().glob("*.meta.json"))
+    return [json.loads(path.read_text(encoding="utf-8")) for path in paths if path.is_file()]
