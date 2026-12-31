@@ -1,19 +1,16 @@
-"""Dataset preview endpoint - your turn (Lesson 6).
-
-Make the tests in tests/test_preview.py pass:  uv run pytest tests/test_preview.py -v
-"""
+"""Dataset preview endpoint: the first rows of a stored dataset."""
 from itertools import islice
 
 from fastapi import APIRouter, HTTPException, Path, Query
 
 from studio import storage
 from studio.dataset_tools import stream_jsonl
-from studio.schemas import ID_PATTERN
+from studio.schemas import ID_PATTERN, PreviewOut
 
 router = APIRouter()
 
 
-@router.get("/datasets/{dataset_id}/preview")
+@router.get("/datasets/{dataset_id}/preview", response_model=PreviewOut)
 def preview(
     dataset_id: str = Path(pattern=ID_PATTERN),
     limit: int = Query(default=5, ge=1, le=100),
