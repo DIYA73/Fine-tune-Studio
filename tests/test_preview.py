@@ -29,3 +29,10 @@ def test_preview_unknown_dataset_is_404(client):
 
 def test_preview_malformed_id_is_422(client):
     assert client.get("/datasets/not-an-id/preview").status_code == 422
+
+
+def test_preview_answer_is_described_in_the_docs(client):
+    schema = client.get("/openapi.json").json()
+    answer = schema["paths"]["/datasets/{dataset_id}/preview"]["get"]["responses"]["200"]
+    assert answer["content"]["application/json"]["schema"] == {"$ref": "#/components/schemas/PreviewOut"}
+    assert set(schema["components"]["schemas"]["PreviewOut"]["properties"]) == {"id", "rows"}

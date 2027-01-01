@@ -1,6 +1,6 @@
 """Request and response models: the contract of the API (Lesson 5)."""
 from enum import Enum
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -28,6 +28,11 @@ class DatasetOut(BaseModel):
     filename: str
     report: DatasetReportOut
     kind: DatasetKind = "sft"                       # "preference" rows train DPO jobs
+
+
+class PreviewOut(BaseModel):
+    id: str
+    rows: list[dict[str, Any]]                      # as stored: the fields depend on the dataset's kind
 
 
 class JobStatus(Enum):
